@@ -1,0 +1,1356 @@
+Index: app/src/main/java/com/example/danceconnectapp/ui/screens/LoginScreen.kt
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/app/src/main/java/com/example/danceconnectapp/ui/screens/LoginScreen.kt b/app/src/main/java/com/example/danceconnectapp/ui/screens/LoginScreen.kt
+--- a/app/src/main/java/com/example/danceconnectapp/ui/screens/LoginScreen.kt
++++ b/app/src/main/java/com/example/danceconnectapp/ui/screens/LoginScreen.kt	(date 1763680808364)
+@@ -12,25 +12,22 @@
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.draw.clip
+-import androidx.compose.ui.draw.shadow
+ import androidx.compose.ui.graphics.Color
+ import androidx.compose.ui.graphics.graphicsLayer
+ import androidx.compose.ui.layout.ContentScale
+ import androidx.compose.ui.res.painterResource
+-import androidx.compose.ui.text.font.FontFamily
+ import androidx.compose.ui.text.font.FontWeight
+ import androidx.compose.ui.text.style.TextAlign
+ import androidx.compose.ui.tooling.preview.Preview
+ import androidx.compose.ui.unit.dp
+ import androidx.compose.ui.unit.sp
+-import com.example.danceconnectapp.R // Asegúrate de que esta importación sea correcta
++import com.example.danceconnectapp.R
+ 
+-// Color de fondo minimalista (simulando el color del splash)
+ val LightBackgroundColor = Color(0xFFF0F0F0)
+ 
+-// --- Botón de Google Modificado ---
++// --- Botón de Google adaptado a idToken ---
+ @Composable
+-fun GoogleLoginButton(onClick: () -> Unit) {
++fun GoogleLoginButton(onClick: (String) -> Unit) {
+     val buttonColor = Color.White
+     val contentColor = Color(0xFF555555)
+ 
+@@ -39,15 +36,16 @@
+         elevation = CardDefaults.cardElevation(8.dp),
+         colors = CardDefaults.cardColors(containerColor = buttonColor),
+         modifier = Modifier
+-            // 💡 Más ancho
+             .fillMaxWidth(0.85f)
+-            .height(52.dp) // Ligeramente más pequeño
+-            .clickable(onClick = onClick)
++            .height(52.dp)
++            .clickable {
++                // 💡 Para pruebas enviamos un token fake
++                onClick("FAKE_ID_TOKEN_FOR_TESTING")
++            }
+     ) {
+         Row(
+             modifier = Modifier
+                 .fillMaxSize()
+-                // 💡 Más padding horizontal (mayor espacio interno)
+                 .padding(horizontal = 24.dp),
+             verticalAlignment = Alignment.CenterVertically,
+             horizontalArrangement = Arrangement.Center
+@@ -55,30 +53,28 @@
+             Image(
+                 painter = painterResource(id = R.drawable.ic_google),
+                 contentDescription = "Google Logo",
+-                modifier = Modifier.size(20.dp) // Icono ligeramente más pequeño
++                modifier = Modifier.size(20.dp)
+             )
+             Spacer(modifier = Modifier.width(10.dp))
+             Text(
+                 text = "Iniciar sesión con Google",
+                 color = contentColor,
+                 fontWeight = FontWeight.Medium,
+-                // 💡 Tipografía más pequeña
+                 fontSize = 15.sp
+             )
+         }
+     }
+ }
+ 
+-// --- Botón de Invitado Modificado ---
++// --- Botón de Invitado sin cambios ---
+ @Composable
+ fun GuestLoginButton(onClick: () -> Unit) {
+     OutlinedButton(
+         onClick = onClick,
+         shape = RoundedCornerShape(24.dp),
+         modifier = Modifier
+-            // 💡 Más ancho
+             .fillMaxWidth(0.85f)
+-            .height(52.dp) // Ligeramente más pequeño
++            .height(52.dp)
+             .padding(top = 8.dp),
+         colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.Transparent),
+         border = ButtonDefaults.outlinedButtonBorder().copy(
+@@ -91,17 +87,15 @@
+             text = "Ingresar como Invitado",
+             color = Color.Black,
+             fontWeight = FontWeight.Medium,
+-            // 💡 Tipografía más pequeña
+             fontSize = 15.sp
+         )
+     }
+ }
+ 
+-// --- Pantalla de Login Principal ---
+-
++// --- Pantalla de Login adaptada ---
+ @Composable
+ fun LoginScreen(
+-    onGoogleSignIn: () -> Unit = {},
++    onGoogleSignIn: (String) -> Unit = {},
+     onGuestSignIn: () -> Unit = {}
+ ) {
+     val welcomePhrases = remember {
+@@ -129,10 +123,8 @@
+             modifier = Modifier.fillMaxWidth(),
+             horizontalAlignment = Alignment.CenterHorizontally
+         ) {
+-            // Frase de Bienvenida
+             Text(
+                 text = currentPhrase,
+-                // 💡 Tipografía más pequeña
+                 fontSize = 18.sp,
+                 fontWeight = FontWeight.Light,
+                 color = Color(0xFF6A6A6A),
+@@ -140,18 +132,14 @@
+                 modifier = Modifier
+                     .fillMaxWidth()
+                     .offset(y = (-40).dp)
+-                    .wrapContentHeight()
+-                    .align(Alignment.CenterHorizontally)
+-                    .graphicsLayer() { this.alpha = alpha.value }
++                    .graphicsLayer { this.alpha = alpha.value }
+             )
+ 
+             Spacer(modifier = Modifier.height(32.dp))
+ 
+-            // Logo
+             Image(
+                 painter = painterResource(id = R.drawable.logo_prueba),
+                 contentDescription = "Logo de DanceConnect",
+-                // 💡 Ligeramente más grande
+                 modifier = Modifier
+                     .size(200.dp)
+                     .clip(RoundedCornerShape(20.dp)),
+@@ -160,7 +148,6 @@
+ 
+             Spacer(modifier = Modifier.height(64.dp))
+ 
+-            // Botones
+             GoogleLoginButton(onClick = onGoogleSignIn)
+ 
+             Spacer(modifier = Modifier.height(16.dp))
+@@ -168,23 +155,21 @@
+             GuestLoginButton(onClick = onGuestSignIn)
+         }
+ 
+-        // 💡 NUEVO: Texto de registro en la parte inferior
+         Box(
+             modifier = Modifier
+                 .fillMaxWidth()
+                 .align(Alignment.BottomCenter)
+                 .padding(bottom = 32.dp)
+         ) {
+-            // El texto completo puede ser clickable si lo deseas, simularemos un enlace
+             Text(
+                 text = "¿No tienes cuenta? Regístrate",
+                 fontSize = 14.sp,
+-                fontWeight = FontWeight.Bold, // Negritas
++                fontWeight = FontWeight.Bold,
+                 color = Color.Black,
+                 textAlign = TextAlign.Center,
+                 modifier = Modifier
+                     .fillMaxWidth()
+-                    .clickable { /* Acción para ir a la pantalla de registro */ }
++                    .clickable { /* Ir a pantalla de registro */ }
+             )
+         }
+     }
+@@ -194,4 +179,4 @@
+ @Composable
+ fun LoginScreenPreview() {
+     LoginScreen()
+-}
+\ No newline at end of file
++}
+Index: app/src/main/java/com/example/danceconnectapp/ui/screens/ProfileScreen.kt
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/app/src/main/java/com/example/danceconnectapp/ui/screens/ProfileScreen.kt b/app/src/main/java/com/example/danceconnectapp/ui/screens/ProfileScreen.kt
+--- a/app/src/main/java/com/example/danceconnectapp/ui/screens/ProfileScreen.kt
++++ b/app/src/main/java/com/example/danceconnectapp/ui/screens/ProfileScreen.kt	(date 1763683420858)
+@@ -38,7 +38,21 @@
+     val postCount: Int,
+     val favoriteStyles: List<String>,
+     val posts: List<Post>
+-)
++) {
++    // ESTE ES EL CAMBIO CLAVE: Función para crear un perfil por defecto/vacio
++    companion object {
++        fun empty() = UserProfile(
++            username = "Cargando...", // Nombre temporal
++            bio = "",
++            profileImageUrl = "",
++            followerCount = 0,
++            followingCount = 0,
++            postCount = 0,
++            favoriteStyles = emptyList(),
++            posts = emptyList()
++        )
++    }
++}
+ 
+ data class Post(
+     val id: Int,
+Index: app/src/main/java/com/example/danceconnectapp/ui/navegation/Navigation.kt
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/app/src/main/java/com/example/danceconnectapp/ui/navegation/Navigation.kt b/app/src/main/java/com/example/danceconnectapp/ui/navegation/Navigation.kt
+--- a/app/src/main/java/com/example/danceconnectapp/ui/navegation/Navigation.kt
++++ b/app/src/main/java/com/example/danceconnectapp/ui/navegation/Navigation.kt	(date 1763683445197)
+@@ -1,5 +1,6 @@
+ package com.example.danceconnectapp.ui.navegation
+ 
++import android.content.Context
+ import androidx.compose.animation.core.tween
+ import androidx.compose.animation.fadeIn
+ import androidx.compose.animation.fadeOut
+@@ -10,6 +11,7 @@
+ import androidx.compose.material3.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.collectAsState
+ import androidx.compose.runtime.mutableStateListOf
+ import androidx.compose.runtime.remember
+ import androidx.navigation.compose.NavHost
+@@ -23,6 +25,18 @@
+ import com.example.danceconnectapp.ui.screens.DanceClass
+ import com.example.danceconnectapp.ui.screens.Post
+ import com.example.danceconnectapp.ui.screens.UserProfile
++import androidx.lifecycle.viewmodel.compose.viewModel
++import com.example.danceconnectapp.data.local.UserPrefs
++import com.example.danceconnectapp.data.repository.AuthRepository
++import com.example.danceconnectapp.data.repository.ClassRepository
++import com.example.danceconnectapp.data.repository.PlaylistRepository
++import com.example.danceconnectapp.data.repository.ProfileRepository
++import com.example.danceconnectapp.viewmodel.HomeViewModel
++import com.example.danceconnectapp.viewmodel.PlaylistViewModel
++import com.example.danceconnectapp.viewmodel.ProfileViewModel
++import com.example.danceconnectapp.viewmodel.factory.HomeViewModelFactory
++import com.example.danceconnectapp.viewmodel.factory.ProfileViewModelFactory
++
+ 
+ // Datos de prueba
+ private val dummyProfile = UserProfile(
+@@ -37,12 +51,21 @@
+ )
+ 
+ @Composable
+-fun AppNavigation() {
+-    // Usamos el NavController estándar (que ya soporta animaciones)
++fun AppNavigation(context: Context = androidx.compose.ui.platform.LocalContext.current) {
+     val navController = rememberNavController()
+ 
+     val classes = remember { mutableStateListOf<DanceClass>() }
+ 
++    val homeViewModel: HomeViewModel = viewModel()
++    val profileViewModel: ProfileViewModel = viewModel()
++    val playlistViewModel: PlaylistViewModel = viewModel()
++    val prefs = remember { UserPrefs(context) }
++
++    val authRepository = remember { AuthRepository(prefs) }
++    val classRepository = remember { ClassRepository(prefs) }
++    val playlistRepository = remember { PlaylistRepository(prefs) }
++    val profileRepository = remember { ProfileRepository(prefs) }
++
+     // Cargar datos iniciales
+     LaunchedEffect(Unit) {
+         classes.addAll(
+@@ -59,7 +82,7 @@
+                 DanceClass("Jazz Fusion", "Jazz", "Intermedio", "https://scontent.fagu4-1.fna.fbcdn.net/v/t51.82787-15/572663282_18396593005192103_7230898758269683360_n.jpg?_nc_cat=111&ccb=1-7&_nc_sid=127cfc&_nc_eui2=AeHn3NwEQLm8E1klE3yjZYCrKpAb1fWGx9cqkBvV9YbH17WN17kTLIIGs8uPcOVioyWCEuIBAReUKYGNpzEHmUVi&_nc_ohc=q5Iot4nv2Z8Q7kNvwHtX8aQ&_nc_oc=AdkNVqIN5PX8U-lfXOm7VSOtuZdyk481ph8AXZG58MGAqrcLgUWyT1qdyK1KBE74oMDeaJkn-_Jbls6pFgegd77I&_nc_zt=23&_nc_ht=scontent.fagu4-1.fna&_nc_gid=MydjM5b_lNlCkgWR2zt6qg&oh=00_AfjW_BcAFfip56w3VjJcC6Ao7JWK_gyhICvsos4j66pAJQ&oe=6924205F"),
+                 DanceClass("ShowCase ReSound", "Showcase", "FREE", "https://scontent.fagu4-1.fna.fbcdn.net/v/t39.30808-6/469193012_18353230372192103_4701725994456148910_n.jpg?_nc_cat=110&ccb=1-7&_nc_sid=127cfc&_nc_eui2=AeGpk9gVSF5DdkCX0dHLMN2BCWo9cnbWEWEJaj1ydtYRYbE6EvUpiV8QJIjnuUEkNKlL1--L5vDhzRM-23yczRre&_nc_ohc=WD1XqRRcuFMQ7kNvwGsHqAc&_nc_oc=AdnEvkhVLMki0JNNbv903QOiCwxxUGXS5Kay82D3Tp_HuzcWspgddWKqLeGXslCYfv07G7WazLPHrdwNlqxJMxPT&_nc_zt=23&_nc_ht=scontent.fagu4-1.fna&_nc_gid=cX0GMapNypbqUeV18ZrchA&oh=00_AfhHCPkGoujSikSxsu2JqlQcwTHBiBRFmP121zJFaJ3sLw&oe=69241E3C"),
+                 DanceClass("Ballet Clásico", "Ballet", "Avanzado", "https://scontent.fagu4-1.fna.fbcdn.net/v/t51.75761-15/504000700_18377514673192103_2582446249923804434_n.jpg?_nc_cat=104&ccb=1-7&_nc_sid=127cfc&_nc_eui2=AeGj6nThIGyqFD5U_Sw_dzJnTuv2n30Icd1O6_affQhx3UK0xjULBT624DnZz5qFMIekQx4i-h1zzNJizAdeCjCY&_nc_ohc=wjjN4Friyz4Q7kNvwFr2Glc&_nc_oc=AdlGaU6GKWasrkCH_GFFiqwjKFf36HipX7wOv7s0DuOL5lyXnXksDF96pMKrVHvFFsHzhHlLfQgon_P_rhvrgvxH&_nc_zt=23&_nc_ht=scontent.fagu4-1.fna&_nc_gid=OVfrEq9RgF56eWwFryQKhg&oh=00_AfjRKMAPBc11kqhz7HeyZb_MdWJCDG3AnWYvXN8NUd3jfg&oe=6924256F"),
+-                )
++            )
+         )
+     }
+ 
+@@ -94,18 +117,30 @@
+         }
+ 
+         // 3. Home Screen (Sin transiciones especiales, usa la predeterminada o fade)
++        // Home
+         composable("home") {
++            // 1. Inicialización del ViewModel
++            val homeViewModel: HomeViewModel = viewModel(
++                factory = HomeViewModelFactory(classRepository)
++            )
++
++            // 2. Accede directamente a la propiedad 'classes'.
++            //    El delegado 'by mutableStateOf' ya hace que esto se recomponga automáticamente.
++            val classes = homeViewModel.classes
++
++            // NOTA: Si usas 'val classes by homeViewModel::classes' también es válido,
++            // pero la forma anterior es más sencilla si la variable es pública.
++
+             HomeScreen(
+-                classes = classes,
+-                onNotificationClick = { },
++                classes = classes, // Pasar la lista directamente
+                 onAddClassClick = { navController.navigate("add_class") },
+                 onProfileClick = { navController.navigate("profile") },
+                 onPlaylistClick = { navController.navigate("playlists") },
+-                onSaveNewClass = { newClass ->
+-                    classes.add(newClass)
+-                }
++                onNotificationClick = {},
++                onSaveNewClass = { homeViewModel.addClass(it) }
+             )
+         }
++
+ 
+         // 4. Playlists (ANIMADO: Entra desde abajo)
+         composable(
+@@ -121,7 +156,9 @@
+                 slideOutVertically(targetOffsetY = { it }, animationSpec = tween(700)) + fadeOut(tween(700))
+             }
+         ) {
+-            Text("Pantalla de Playlists de Spotify (WIP)")
++            /*PlaylistScreen(
++                playlists = playlistViewModel.playlists.collectAsState().value
++            )*/
+         }
+ 
+         // 5. Profile (ANIMADO: Efecto espejo / Modal desde abajo)
+@@ -157,33 +194,33 @@
+                 ) + fadeIn(tween(500))
+             }
+         ) {
+-            ProfileScreen(
+-                profile = dummyProfile,
+-                onEditProfileClick = { /* TODO */ }
++            val profileViewModel: ProfileViewModel = viewModel(
++                factory = ProfileViewModelFactory(profileRepository)
+             )
++
++            // Acceso directo al delegado de estado de Compose
++            val profile = profileViewModel.profile
++
++            /*ProfileScreen(
++                profile = profile,
++                onEditProfileClick = { /* nav a editar */ }
++            )*/
+         }
+ 
+         // 6. Add Class (Animación estándar de nueva pantalla)
+-        composable(
+-            route = "add_class",
+-            // Entra desde la DERECHA
+-            enterTransition = { slideInHorizontally(initialOffsetX = { it }, animationSpec = tween(400)) },
+-            // Sale hacia la DERECHA (al dar atrás)
+-            popExitTransition = { slideOutHorizontally(targetOffsetX = { it }, animationSpec = tween(400)) }
+-        ) {
+-            // Aquí llamaremos al nuevo componente, pasando el controlador para la navegación final
++        // Add Class
++        composable("add_class") {
++            // homeViewModel necesita classRepository, que está definido arriba.
++            val homeViewModel: HomeViewModel = viewModel(
++                factory = HomeViewModelFactory(classRepository) // classRepository es visible aquí
++            )
++
+             AddClassScreen(
+-                onClassCreated = { newClass ->
+-                    // 1. Guardar la clase (usando el NavController para acceder a la lógica del padre)
+-                    // NOTA: Para guardar la clase en la lista 'classes', necesitarás pasar 'onSaveNewClass'
+-                    // a través del NavHost. Por simplicidad, navegaremos de vuelta a home.
+-                    navController.navigate("home") {
+-                        popUpTo("home") { inclusive = true } // Volver a home y limpiar el stack
+-                    }
++                onClassCreated = {
++                    homeViewModel.addClass(it)
++                    navController.popBackStack()
+                 },
+-                onDismiss = {
+-                    navController.popBackStack() // Cerrar la pantalla si el usuario cancela o pulsa atrás
+-                }
++                onDismiss = { navController.popBackStack() }
+             )
+         }
+     }
+Index: app/src/main/java/com/example/danceconnectapp/data/di/AppModule.kt
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/app/src/main/java/com/example/danceconnectapp/data/di/AppModule.kt b/app/src/main/java/com/example/danceconnectapp/data/di/AppModule.kt
+new file mode 100644
+--- /dev/null	(date 1763682760602)
++++ b/app/src/main/java/com/example/danceconnectapp/data/di/AppModule.kt	(date 1763682760602)
+@@ -0,0 +1,43 @@
++package com.example.danceconnectapp.data.di
++
++import com.example.danceconnectapp.App
++import com.example.danceconnectapp.data.local.UserPrefs
++import com.example.danceconnectapp.data.remote.ApiService
++import com.example.danceconnectapp.data.remote.RetrofitClient
++import com.example.danceconnectapp.data.repository.AuthRepository
++import com.example.danceconnectapp.data.repository.ClassRepository
++import com.example.danceconnectapp.data.repository.PlaylistRepository
++import com.example.danceconnectapp.data.repository.ProfileRepository
++
++object AppModule {
++
++    // CONTEXTO
++    private val context = App.context
++
++    // PREFS
++    val userPrefs: UserPrefs by lazy {
++        UserPrefs(context)
++    }
++
++    // API
++    val api: ApiService by lazy {
++        RetrofitClient.api
++    }
++
++    // REPOS
++    val authRepository: AuthRepository by lazy {
++        AuthRepository(userPrefs)
++    }
++
++    val classRepository: ClassRepository by lazy {
++        ClassRepository(userPrefs)
++    }
++
++    val playlistRepository: PlaylistRepository by lazy {
++        PlaylistRepository(userPrefs)
++    }
++
++    val profileRepository: ProfileRepository by lazy {
++        ProfileRepository(userPrefs)
++    }
++}
+Index: app/src/main/java/com/example/danceconnectapp/data/local/UsersPrefs.kt
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/app/src/main/java/com/example/danceconnectapp/data/local/UsersPrefs.kt b/app/src/main/java/com/example/danceconnectapp/data/local/UsersPrefs.kt
+new file mode 100644
+--- /dev/null	(date 1763678251817)
++++ b/app/src/main/java/com/example/danceconnectapp/data/local/UsersPrefs.kt	(date 1763678251817)
+@@ -0,0 +1,43 @@
++package com.example.danceconnectapp.data.local
++
++import android.content.Context
++import androidx.datastore.core.DataStore
++import androidx.datastore.preferences.core.Preferences
++import androidx.datastore.preferences.core.edit
++import androidx.datastore.preferences.core.stringPreferencesKey
++import androidx.datastore.preferences.preferencesDataStore
++import kotlinx.coroutines.flow.first
++import kotlinx.coroutines.runBlocking
++
++// --- ESTA LÍNEA ES CRÍTICA (extensión del Context) ---
++private val Context.dataStore: DataStore<Preferences> by preferencesDataStore("user_prefs")
++
++class UserPrefs(private val context: Context) {
++
++    companion object {
++        private val TOKEN_KEY = stringPreferencesKey("token")
++    }
++
++    // Save Token
++    suspend fun saveToken(token: String) {
++        context.dataStore.edit { prefs ->
++            prefs[TOKEN_KEY] = token
++        }
++    }
++
++    // Get Token (suspend)
++    suspend fun getToken(): String? {
++        val prefs = context.dataStore.data.first()
++        return prefs[TOKEN_KEY]
++    }
++
++    // Get Token Sync (for Interceptor)
++    fun getTokenSync(): String? = runBlocking {
++        getToken()
++    }
++
++    // Clear all prefs
++    suspend fun clear() {
++        context.dataStore.edit { it.clear() }
++    }
++}
+Index: app/src/main/java/com/example/danceconnectapp/data/remote/interceptors/AuthInterceptor.kt
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/app/src/main/java/com/example/danceconnectapp/data/remote/interceptors/AuthInterceptor.kt b/app/src/main/java/com/example/danceconnectapp/data/remote/interceptors/AuthInterceptor.kt
+new file mode 100644
+--- /dev/null	(date 1763678580673)
++++ b/app/src/main/java/com/example/danceconnectapp/data/remote/interceptors/AuthInterceptor.kt	(date 1763678580673)
+@@ -0,0 +1,24 @@
++package com.example.danceconnectapp.data.remote.interceptors
++
++import com.example.danceconnectapp.data.local.UserPrefs
++import okhttp3.Interceptor
++import okhttp3.Response
++
++class AuthInterceptor(
++    private val prefs: UserPrefs
++) : Interceptor {
++
++    override fun intercept(chain: Interceptor.Chain): Response {
++        val token = prefs.getTokenSync()
++
++        val request = if (!token.isNullOrEmpty()) {
++            chain.request().newBuilder()
++                .addHeader("Authorization", "Bearer $token")
++                .build()
++        } else {
++            chain.request()
++        }
++
++        return chain.proceed(request)
++    }
++}
+Index: app/src/main/java/com/example/danceconnectapp/data/remote/ApiService.kt
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/app/src/main/java/com/example/danceconnectapp/data/remote/ApiService.kt b/app/src/main/java/com/example/danceconnectapp/data/remote/ApiService.kt
+--- a/app/src/main/java/com/example/danceconnectapp/data/remote/ApiService.kt
++++ b/app/src/main/java/com/example/danceconnectapp/data/remote/ApiService.kt	(date 1763679315160)
+@@ -1,4 +1,76 @@
+ package com.example.danceconnectapp.data.remote
+ 
+-class ApiService {
+-}
+\ No newline at end of file
++import com.example.danceconnectapp.ui.screens.DanceClass
++import com.example.danceconnectapp.ui.screens.UserProfile
++import com.example.danceconnectapp.viewmodel.PlaylistViewModel
++import retrofit2.http.Body
++import retrofit2.http.DELETE
++import retrofit2.http.GET
++import retrofit2.http.POST
++import retrofit2.http.PUT
++import retrofit2.http.Path
++import retrofit2.http.Query
++import retrofit2.Response
++
++
++const val BASE_URL = "http://TU_IP_O_DOMINIO:5000/"
++
++data class LoginRequest(val id_token: String)
++
++data class LoginResponse(
++    val token: String,
++    val user: UserProfile
++)
++
++data class PlaylistSearchResponse(
++    val playlists: List<PlaylistViewModel>
++)
++
++interface ApiService {
++
++    // --- AUTH ---
++    @POST("auth/google")
++    suspend fun loginWithGoogle(
++        @Query("id_token") idToken: String
++    ): Response<AuthResponse>
++
++    data class AuthResponse(val token: String)
++
++
++
++    // --- CLASSES (tabla JSON en Flask) ---
++    @GET("classes")
++    suspend fun getAllClasses(): List<DanceClass>
++
++    @POST("classes")
++    suspend fun saveClass(
++        @Body danceClass: DanceClass
++    )
++
++    @DELETE("classes/{id}")
++    suspend fun deleteClass(
++        @Path("id") id: String
++    )
++
++
++    // --- PROFILE ---
++    @GET("users/me")
++    suspend fun getProfile(): UserProfile
++
++    @PUT("users/me")
++    suspend fun updateProfile(
++        @Body profile: UserProfile
++    )
++
++
++    // --- SPOTIFY SEARCH ---
++    @GET("spotify/search_playlist")
++    suspend fun searchSpotifyPlaylist(
++        @Query("q") query: String
++    ): PlaylistSearchResponse
++
++
++    // --- HEALTH CHECK ---
++    @GET("health")
++    suspend fun health(): Map<String, String>
++}
+Index: app/src/main/java/com/example/danceconnectapp/data/remote/RetrofitClient.kt
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/app/src/main/java/com/example/danceconnectapp/data/remote/RetrofitClient.kt b/app/src/main/java/com/example/danceconnectapp/data/remote/RetrofitClient.kt
+--- a/app/src/main/java/com/example/danceconnectapp/data/remote/RetrofitClient.kt
++++ b/app/src/main/java/com/example/danceconnectapp/data/remote/RetrofitClient.kt	(date 1763678580662)
+@@ -1,17 +1,32 @@
+ package com.example.danceconnectapp.data.remote
+ 
++import com.example.danceconnectapp.App
++import com.example.danceconnectapp.data.local.UserPrefs
+ import com.example.danceconnectapp.data.network.DanceConnectApi
++import com.example.danceconnectapp.data.remote.interceptors.AuthInterceptor
++import okhttp3.OkHttpClient
+ import retrofit2.Retrofit
+ import retrofit2.converter.gson.GsonConverterFactory
+ 
+ object RetrofitClient {
+-    private const val BASE_URL = "http://localhost:5000/"
++
++    private val client = OkHttpClient.Builder()
++        .addInterceptor { chain ->
++            val request = chain.request().newBuilder()
++                .addHeader("Content-Type", "application/json")
++                .build()
++            chain.proceed(request)
++        }
++        .addInterceptor(AuthInterceptor(UserPrefs(App.context))) // <-- AQUÍ
++        .build()
+ 
+-    val api: DanceConnectApi by lazy {
++
++    val api: ApiService by lazy {
+         Retrofit.Builder()
+             .baseUrl(BASE_URL)
+             .addConverterFactory(GsonConverterFactory.create())
++            .client(client)
+             .build()
+-            .create(DanceConnectApi::class.java)
++            .create(ApiService::class.java)
+     }
+-}
+\ No newline at end of file
++}
+Index: app/src/main/java/com/example/danceconnectapp/data/remote/PlaylistRepository.kt
+===================================================================
+diff --git a/app/src/main/java/com/example/danceconnectapp/data/remote/PlaylistRepository.kt b/app/src/main/java/com/example/danceconnectapp/data/remote/PlaylistRepository.kt
+deleted file mode 100644
+--- a/app/src/main/java/com/example/danceconnectapp/data/remote/PlaylistRepository.kt
++++ /dev/null
+@@ -1,2 +0,0 @@
+-package com.example.danceconnectapp.data.remote
+-
+Index: app/src/main/java/com/example/danceconnectapp/data/remote/ClassRepository.kt
+===================================================================
+diff --git a/app/src/main/java/com/example/danceconnectapp/data/remote/ClassRepository.kt b/app/src/main/java/com/example/danceconnectapp/data/remote/ClassRepository.kt
+deleted file mode 100644
+--- a/app/src/main/java/com/example/danceconnectapp/data/remote/ClassRepository.kt
++++ /dev/null
+@@ -1,2 +0,0 @@
+-package com.example.danceconnectapp.data.remote
+-
+Index: app/src/main/java/com/example/danceconnectapp/data/remote/AuthRepository.kt
+===================================================================
+diff --git a/app/src/main/java/com/example/danceconnectapp/data/remote/AuthRepository.kt b/app/src/main/java/com/example/danceconnectapp/data/remote/AuthRepository.kt
+deleted file mode 100644
+--- a/app/src/main/java/com/example/danceconnectapp/data/remote/AuthRepository.kt
++++ /dev/null
+@@ -1,2 +0,0 @@
+-package com.example.danceconnectapp.data.remote
+-
+Index: app/src/main/java/com/example/danceconnectapp/data/repository/AuthRepository.kt
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/app/src/main/java/com/example/danceconnectapp/data/repository/AuthRepository.kt b/app/src/main/java/com/example/danceconnectapp/data/repository/AuthRepository.kt
+new file mode 100644
+--- /dev/null	(date 1763680461932)
++++ b/app/src/main/java/com/example/danceconnectapp/data/repository/AuthRepository.kt	(date 1763680461932)
+@@ -0,0 +1,35 @@
++package com.example.danceconnectapp.data.repository
++
++import com.example.danceconnectapp.data.local.UserPrefs
++import com.example.danceconnectapp.data.remote.RetrofitClient
++
++class AuthRepository(
++    private val prefs: UserPrefs
++) {
++    private val api = RetrofitClient.api
++
++    suspend fun loginWithGoogle(idToken: String): Result<Unit> {
++        return try {
++            val response = api.loginWithGoogle(idToken)
++
++            if (response.isSuccessful) {
++
++                val token = response.body()?.token  // Según cómo responde tu backend
++                if (token != null) {
++                    prefs.saveToken(token)
++                }
++
++                Result.success(Unit)
++            } else {
++                Result.failure(Exception("Error en el servidor: ${response.code()}"))
++            }
++        } catch (e: Exception) {
++            Result.failure(e)
++        }
++    }
++
++
++    suspend fun logout() {
++        prefs.clear()
++    }
++}
+Index: app/src/main/java/com/example/danceconnectapp/data/repository/ClassRepository.kt
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/app/src/main/java/com/example/danceconnectapp/data/repository/ClassRepository.kt b/app/src/main/java/com/example/danceconnectapp/data/repository/ClassRepository.kt
+new file mode 100644
+--- /dev/null	(date 1763680153422)
++++ b/app/src/main/java/com/example/danceconnectapp/data/repository/ClassRepository.kt	(date 1763680153422)
+@@ -0,0 +1,39 @@
++package com.example.danceconnectapp.data.repository
++
++import com.example.danceconnectapp.data.local.UserPrefs
++import com.example.danceconnectapp.data.remote.ApiService
++import com.example.danceconnectapp.data.remote.RetrofitClient
++import com.example.danceconnectapp.ui.screens.DanceClass
++
++class ClassRepository(
++    private val prefs: UserPrefs
++) {
++    private val api = RetrofitClient.api
++
++
++    suspend fun getAllClasses(): Result<List<DanceClass>> {
++        return try {
++            Result.success(api.getAllClasses())
++        } catch (e: Exception) {
++            Result.failure(e)
++        }
++    }
++
++    suspend fun saveClass(newClass: DanceClass): Result<Unit> {
++        return try {
++            api.saveClass(newClass)
++            Result.success(Unit)
++        } catch (e: Exception) {
++            Result.failure(e)
++        }
++    }
++
++    suspend fun deleteClass(id: String): Result<Unit> {
++        return try {
++            api.deleteClass(id)
++            Result.success(Unit)
++        } catch (e: Exception) {
++            Result.failure(e)
++        }
++    }
++}
+Index: app/src/main/java/com/example/danceconnectapp/data/repository/ProfileRepository.kt
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/app/src/main/java/com/example/danceconnectapp/data/repository/ProfileRepository.kt b/app/src/main/java/com/example/danceconnectapp/data/repository/ProfileRepository.kt
+new file mode 100644
+--- /dev/null	(date 1763680225101)
++++ b/app/src/main/java/com/example/danceconnectapp/data/repository/ProfileRepository.kt	(date 1763680225101)
+@@ -0,0 +1,30 @@
++package com.example.danceconnectapp.data.repository
++
++import com.example.danceconnectapp.data.local.UserPrefs
++import com.example.danceconnectapp.data.remote.ApiService
++import com.example.danceconnectapp.data.remote.RetrofitClient
++import com.example.danceconnectapp.ui.screens.UserProfile
++
++class ProfileRepository(
++    private val prefs: UserPrefs
++) {
++    private val api = RetrofitClient.api
++
++
++    suspend fun getProfile(): Result<UserProfile> {
++        return try {
++            Result.success(api.getProfile())
++        } catch (e: Exception) {
++            Result.failure(e)
++        }
++    }
++
++    suspend fun updateProfile(profile: UserProfile): Result<Unit> {
++        return try {
++            api.updateProfile(profile)
++            Result.success(Unit)
++        } catch (e: Exception) {
++            Result.failure(e)
++        }
++    }
++}
+Index: app/src/main/java/com/example/danceconnectapp/data/repository/PlaylistRepository.kt
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/app/src/main/java/com/example/danceconnectapp/data/repository/PlaylistRepository.kt b/app/src/main/java/com/example/danceconnectapp/data/repository/PlaylistRepository.kt
+new file mode 100644
+--- /dev/null	(date 1763680167171)
++++ b/app/src/main/java/com/example/danceconnectapp/data/repository/PlaylistRepository.kt	(date 1763680167171)
+@@ -0,0 +1,22 @@
++package com.example.danceconnectapp.data.repository
++
++import com.example.danceconnectapp.data.local.UserPrefs
++import com.example.danceconnectapp.data.remote.ApiService
++import com.example.danceconnectapp.data.remote.RetrofitClient
++import com.example.danceconnectapp.viewmodel.PlaylistViewModel
++
++class PlaylistRepository(
++    private val prefs: UserPrefs
++) {
++    private val api = RetrofitClient.api
++
++
++    suspend fun searchPlaylists(query: String): Result<List<PlaylistViewModel>> {
++        return try {
++            val response = api.searchSpotifyPlaylist(query)
++            Result.success(response.playlists)
++        } catch (e: Exception) {
++            Result.failure(e)
++        }
++    }
++}
+Index: app/src/main/java/com/example/danceconnectapp/App.kt
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/app/src/main/java/com/example/danceconnectapp/App.kt b/app/src/main/java/com/example/danceconnectapp/App.kt
+new file mode 100644
+--- /dev/null	(date 1763678120719)
++++ b/app/src/main/java/com/example/danceconnectapp/App.kt	(date 1763678120719)
+@@ -0,0 +1,15 @@
++package com.example.danceconnectapp
++
++import android.app.Application
++
++class App : Application() {
++    override fun onCreate() {
++        super.onCreate()
++        context = applicationContext
++    }
++
++    companion object {
++        lateinit var context: android.content.Context
++            private set
++    }
++}
+Index: app/src/main/java/com/example/danceconnectapp/viewmodel/factory/HomeViewModelFactory.kt
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/app/src/main/java/com/example/danceconnectapp/viewmodel/factory/HomeViewModelFactory.kt b/app/src/main/java/com/example/danceconnectapp/viewmodel/factory/HomeViewModelFactory.kt
+new file mode 100644
+--- /dev/null	(date 1763679499161)
++++ b/app/src/main/java/com/example/danceconnectapp/viewmodel/factory/HomeViewModelFactory.kt	(date 1763679499161)
+@@ -0,0 +1,15 @@
++package com.example.danceconnectapp.viewmodel.factory
++
++import androidx.lifecycle.ViewModel
++import androidx.lifecycle.ViewModelProvider
++import com.example.danceconnectapp.data.repository.ClassRepository
++import com.example.danceconnectapp.viewmodel.HomeViewModel
++
++class HomeViewModelFactory(
++    private val repo: ClassRepository
++) : ViewModelProvider.Factory {
++
++    override fun <T : ViewModel> create(modelClass: Class<T>): T {
++        return HomeViewModel(repo) as T
++    }
++}
+Index: app/src/main/java/com/example/danceconnectapp/viewmodel/factory/LoginViewModelFactory.kt
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/app/src/main/java/com/example/danceconnectapp/viewmodel/factory/LoginViewModelFactory.kt b/app/src/main/java/com/example/danceconnectapp/viewmodel/factory/LoginViewModelFactory.kt
+new file mode 100644
+--- /dev/null	(date 1763679591728)
++++ b/app/src/main/java/com/example/danceconnectapp/viewmodel/factory/LoginViewModelFactory.kt	(date 1763679591728)
+@@ -0,0 +1,15 @@
++package com.example.danceconnectapp.viewmodel.factory
++
++import androidx.lifecycle.ViewModel
++import androidx.lifecycle.ViewModelProvider
++import com.example.danceconnectapp.data.repository.AuthRepository
++import com.example.danceconnectapp.viewmodel.LoginViewModel
++
++class LoginViewModelFactory(
++    private val repo: AuthRepository
++) : ViewModelProvider.Factory {
++
++    override fun <T : ViewModel> create(modelClass: Class<T>): T {
++        return LoginViewModel(repo) as T
++    }
++}
+Index: app/src/main/java/com/example/danceconnectapp/viewmodel/factory/ProfileViewModelFactory.kt
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/app/src/main/java/com/example/danceconnectapp/viewmodel/factory/ProfileViewModelFactory.kt b/app/src/main/java/com/example/danceconnectapp/viewmodel/factory/ProfileViewModelFactory.kt
+new file mode 100644
+--- /dev/null	(date 1763679531460)
++++ b/app/src/main/java/com/example/danceconnectapp/viewmodel/factory/ProfileViewModelFactory.kt	(date 1763679531460)
+@@ -0,0 +1,15 @@
++package com.example.danceconnectapp.viewmodel.factory
++
++import androidx.lifecycle.ViewModel
++import androidx.lifecycle.ViewModelProvider
++import com.example.danceconnectapp.data.repository.ProfileRepository
++import com.example.danceconnectapp.viewmodel.ProfileViewModel
++
++class ProfileViewModelFactory(
++    private val repo: ProfileRepository
++) : ViewModelProvider.Factory {
++
++    override fun <T : ViewModel> create(modelClass: Class<T>): T {
++        return ProfileViewModel(repo) as T
++    }
++}
+Index: app/src/main/java/com/example/danceconnectapp/viewmodel/factory/PlaylistViewModelFactory.kt
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/app/src/main/java/com/example/danceconnectapp/viewmodel/factory/PlaylistViewModelFactory.kt b/app/src/main/java/com/example/danceconnectapp/viewmodel/factory/PlaylistViewModelFactory.kt
+new file mode 100644
+--- /dev/null	(date 1763679557185)
++++ b/app/src/main/java/com/example/danceconnectapp/viewmodel/factory/PlaylistViewModelFactory.kt	(date 1763679557185)
+@@ -0,0 +1,15 @@
++package com.example.danceconnectapp.viewmodel.factory
++
++import androidx.lifecycle.ViewModel
++import androidx.lifecycle.ViewModelProvider
++import com.example.danceconnectapp.data.repository.PlaylistRepository
++import com.example.danceconnectapp.viewmodel.PlaylistViewModel
++
++class PlaylistViewModelFactory(
++    private val repo: PlaylistRepository
++) : ViewModelProvider.Factory {
++
++    override fun <T : ViewModel> create(modelClass: Class<T>): T {
++        return PlaylistViewModel(repo) as T
++    }
++}
+Index: app/src/main/java/com/example/danceconnectapp/viewmodel/LoginViewModel.kt
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/app/src/main/java/com/example/danceconnectapp/viewmodel/LoginViewModel.kt b/app/src/main/java/com/example/danceconnectapp/viewmodel/LoginViewModel.kt
+new file mode 100644
+--- /dev/null	(date 1763679125737)
++++ b/app/src/main/java/com/example/danceconnectapp/viewmodel/LoginViewModel.kt	(date 1763679125737)
+@@ -0,0 +1,41 @@
++package com.example.danceconnectapp.viewmodel
++
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.setValue
++import androidx.lifecycle.ViewModel
++import androidx.lifecycle.viewModelScope
++import com.example.danceconnectapp.data.repository.AuthRepository
++import kotlinx.coroutines.launch
++
++class LoginViewModel(
++    private val authRepo: AuthRepository
++) : ViewModel() {
++
++    var loading by mutableStateOf(false)
++        private set
++
++    var error by mutableStateOf<String?>(null)
++        private set
++
++    fun loginWithGoogle(idToken: String, onSuccess: (() -> Unit)? = null) {
++        viewModelScope.launch {
++            loading = true
++            error = null
++            val result = authRepo.loginWithGoogle(idToken)
++            result.onSuccess {
++                onSuccess?.invoke()
++            }.onFailure {
++                error = it.message
++            }
++            loading = false
++        }
++    }
++
++    fun logout(onComplete: (() -> Unit)? = null) {
++        viewModelScope.launch {
++            authRepo.logout()
++            onComplete?.invoke()
++        }
++    }
++}
+Index: app/src/main/java/com/example/danceconnectapp/viewmodel/HomeViewModel.kt
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/app/src/main/java/com/example/danceconnectapp/viewmodel/HomeViewModel.kt b/app/src/main/java/com/example/danceconnectapp/viewmodel/HomeViewModel.kt
+--- a/app/src/main/java/com/example/danceconnectapp/viewmodel/HomeViewModel.kt
++++ b/app/src/main/java/com/example/danceconnectapp/viewmodel/HomeViewModel.kt	(date 1763678990411)
+@@ -1,26 +1,57 @@
+ package com.example.danceconnectapp.viewmodel
+ 
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.setValue
+ import androidx.lifecycle.ViewModel
++import androidx.lifecycle.viewModelScope
++import com.example.danceconnectapp.data.repository.ClassRepository
+ import com.example.danceconnectapp.ui.screens.DanceClass
+-import kotlinx.coroutines.flow.MutableStateFlow
+-import kotlinx.coroutines.flow.asStateFlow
++import kotlinx.coroutines.launch
++
++class HomeViewModel(
++    private val classRepo: ClassRepository
++) : ViewModel() {
+ 
+-class HomeViewModel : ViewModel() {
++    var classes by mutableStateOf<List<DanceClass>>(emptyList())
++        private set
+ 
+-    private val _classes = MutableStateFlow<List<DanceClass>>(emptyList())
+-    val classes = _classes.asStateFlow()
++    var loading by mutableStateOf(false)
++        private set
++
++    var error by mutableStateOf<String?>(null)
++        private set
+ 
+     init {
+-        loadInitialClasses()
++        loadClasses()
+     }
+ 
+-    private fun loadInitialClasses() {
+-        _classes.value = listOf(
+-            // aquí metes los dummy o luego lo cargamos del backend
+-        )
++    fun loadClasses() {
++        viewModelScope.launch {
++            loading = true
++            error = null
++            val result = classRepo.getAllClasses()
++            result.onSuccess { list ->
++                classes = list
++            }.onFailure { ex ->
++                error = ex.message ?: "Error cargando clases"
++            }
++            loading = false
++        }
+     }
+ 
+-    fun addClass(newClass: DanceClass) {
+-        _classes.value = _classes.value + newClass
++    fun addClass(newClass: DanceClass, onComplete: (() -> Unit)? = null) {
++        viewModelScope.launch {
++            loading = true
++            val result = classRepo.saveClass(newClass)
++            result.onSuccess {
++                // refrescar lista (puedes optimizar insertando localmente)
++                loadClasses()
++                onComplete?.invoke()
++            }.onFailure {
++                error = it.message
++            }
++            loading = false
++        }
+     }
+ }
+Index: app/src/main/java/com/example/danceconnectapp/viewmodel/ProfileViewModel.kt
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/app/src/main/java/com/example/danceconnectapp/viewmodel/ProfileViewModel.kt b/app/src/main/java/com/example/danceconnectapp/viewmodel/ProfileViewModel.kt
+--- a/app/src/main/java/com/example/danceconnectapp/viewmodel/ProfileViewModel.kt
++++ b/app/src/main/java/com/example/danceconnectapp/viewmodel/ProfileViewModel.kt	(date 1763679001581)
+@@ -1,30 +1,50 @@
+ package com.example.danceconnectapp.viewmodel
+ 
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.setValue
+ import androidx.lifecycle.ViewModel
+-import com.example.danceconnectapp.ui.screens.Post
++import androidx.lifecycle.viewModelScope
++import com.example.danceconnectapp.data.repository.ProfileRepository
+ import com.example.danceconnectapp.ui.screens.UserProfile
+-import kotlinx.coroutines.flow.MutableStateFlow
+-import kotlinx.coroutines.flow.asStateFlow
++import kotlinx.coroutines.launch
++
++class ProfileViewModel(
++    private val profileRepo: ProfileRepository
++) : ViewModel() {
+ 
+-class ProfileViewModel : ViewModel() {
++    var profile by mutableStateOf<UserProfile?>(null)
++        private set
+ 
+-    private val _profile = MutableStateFlow<UserProfile?>(null)
+-    val profile = _profile.asStateFlow()
++    var loading by mutableStateOf(false)
++        private set
+ 
+-    init {
+-        loadUserProfile()
++    var error by mutableStateOf<String?>(null)
++        private set
++
++    fun loadProfile() {
++        viewModelScope.launch {
++            loading = true
++            error = null
++            profileRepo.getProfile().onSuccess { p ->
++                profile = p
++            }.onFailure {
++                error = it.message
++            }
++            loading = false
++        }
+     }
+ 
+-    private fun loadUserProfile() {
+-        _profile.value = UserProfile(
+-            username = "Usuario_Prueba",
+-            bio = "Perfil de prueba",
+-            profileImageUrl = "https://picsum.photos/id/64/200/200",
+-            followerCount = 100,
+-            followingCount = 50,
+-            postCount = 10,
+-            favoriteStyles = listOf("Salsa", "Jazz"),
+-            posts = listOf(Post(1, "https://picsum.photos/300/300"))
+-        )
++    fun updateProfile(newProfile: UserProfile, onComplete: (() -> Unit)? = null) {
++        viewModelScope.launch {
++            loading = true
++            profileRepo.updateProfile(newProfile).onSuccess {
++                profile = newProfile
++                onComplete?.invoke()
++            }.onFailure {
++                error = it.message
++            }
++            loading = false
++        }
+     }
+ }
+Index: app/src/main/java/com/example/danceconnectapp/viewmodel/PlaylistViewModel.kt
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/app/src/main/java/com/example/danceconnectapp/viewmodel/PlaylistViewModel.kt b/app/src/main/java/com/example/danceconnectapp/viewmodel/PlaylistViewModel.kt
+--- a/app/src/main/java/com/example/danceconnectapp/viewmodel/PlaylistViewModel.kt
++++ b/app/src/main/java/com/example/danceconnectapp/viewmodel/PlaylistViewModel.kt	(date 1763679165013)
+@@ -1,4 +1,36 @@
+ package com.example.danceconnectapp.viewmodel
+ 
+-class PlaylistViewModel {
+-}
+\ No newline at end of file
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.setValue
++import androidx.lifecycle.ViewModel
++import androidx.lifecycle.viewModelScope
++import com.example.danceconnectapp.data.repository.PlaylistRepository
++import kotlinx.coroutines.launch
++
++class PlaylistViewModel(
++    private val playlistRepo: PlaylistRepository
++) : ViewModel() {
++
++    var playlists by mutableStateOf<List<PlaylistViewModel>>(emptyList())
++        private set
++
++    var loading by mutableStateOf(false)
++        private set
++
++    var error by mutableStateOf<String?>(null)
++        private set
++
++    fun search(query: String) {
++        viewModelScope.launch {
++            loading = true
++            error = null
++            playlistRepo.searchPlaylists(query).onSuccess { list ->
++                playlists = list
++            }.onFailure {
++                error = it.message
++            }
++            loading = false
++        }
++    }
++}
+Index: app/src/main/AndroidManifest.xml
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
+--- a/app/src/main/AndroidManifest.xml
++++ b/app/src/main/AndroidManifest.xml	(date 1763678184605)
+@@ -6,6 +6,7 @@
+     <uses-permission android:name="android.permission.INTERNET" />
+ 
+     <application
++        android:name=".App"
+         android:allowBackup="true"
+         android:dataExtractionRules="@xml/data_extraction_rules"
+         android:fullBackupContent="@xml/backup_rules"
+Index: app/build.gradle.kts
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/app/build.gradle.kts b/app/build.gradle.kts
+--- a/app/build.gradle.kts
++++ b/app/build.gradle.kts	(date 1763682490133)
+@@ -49,59 +49,58 @@
+ }
+ 
+ dependencies {
+-// Core Android
++    // Core Android y otras librerías (esto está bien)
+     implementation(libs.androidx.core.ktx)
+     implementation(libs.androidx.appcompat)
+     implementation(libs.material)
+     implementation(libs.androidx.activity)
+-
+-// ConstraintLayout
+     implementation(libs.androidx.constraintlayout)
+-
+-// Compose BOM para mantener versiones consistentes
+-    implementation(platform("androidx.compose:compose-bom:2025.10.00"))
+-
+-// Jetpack Compose
+-    implementation("androidx.compose.ui:ui")
+-    implementation("androidx.compose.ui:ui-tooling-preview")
+-    debugImplementation("androidx.compose.ui:ui-tooling")
+-    implementation("androidx.compose.material3:material3")
+-    implementation("androidx.compose.material3:material3-window-size-class") // opcional
+-    implementation("androidx.compose.material:material-icons-extended")
+-    implementation("androidx.activity:activity-compose")
+-
+-// Lifecycle
+     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.6.2")
+     implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.6.2")
+-
+-// Retrofit + Gson
+     implementation("com.squareup.retrofit2:retrofit:2.9.0")
+     implementation("com.squareup.retrofit2:converter-gson:2.9.0")
+-
+-// OkHttp Logging (opcional para debug)
+     implementation("com.squareup.okhttp3:logging-interceptor:5.0.0-alpha.11")
+-
+-// Kotlin Coroutines
+     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
+-
+-// Coil para imágenes en Compose
+     implementation("io.coil-kt:coil-compose:2.4.0")
++    implementation("androidx.datastore:datastore-preferences:1.1.1")
++    implementation("com.google.accompanist:accompanist-navigation-animation:0.34.0")
++
++    // --- CORRECCIÓN 1: Dejar una sola BOM (la más nueva) ---
++    // implementation(platform("androidx.compose:compose-bom:2024.04.00")) // <-- ELIMINAR ESTA LÍNEA
++    implementation(platform("androidx.compose:compose-bom:2025.10.00"))
+ 
+-// Navigation Compose
+-    implementation("androidx.navigation:navigation-compose:2.7.0")
++    // --- CORRECCIÓN 2: Dejar una sola versión de Navigation ---
++    // implementation("androidx.navigation:navigation-compose:2.7.0") // <-- ELIMINAR ESTA LÍNEA
++    implementation("androidx.navigation:navigation-compose:2.7.5")
+ 
+-    implementation(platform("androidx.compose:compose-bom:2024.04.00"))
++    // --- CORRECCIÓN 3: Usar las dependencias de Compose SIN versión explícita ---
++    // La BOM se encargará de poner la versión correcta y compatible.
++
++    // Jetpack Compose (sin versiones)
++    implementation("androidx.compose.ui:ui")
++    implementation("androidx.compose.ui:ui-tooling-preview")
++    debugImplementation("androidx.compose.ui:ui-tooling")
++    implementation("androidx.compose.material3:material3")
++    implementation("androidx.compose.material3:material3-window-size-class")
++    implementation("androidx.compose.material:material-icons-extended")
++    implementation("androidx.activity:activity-compose")
+     implementation("androidx.compose.foundation:foundation-layout")
+     implementation("androidx.compose.animation:animation")
+ 
+-    implementation("androidx.navigation:navigation-compose:2.7.5")
+-// O la versión más reciente
+-    implementation("com.google.accompanist:accompanist-navigation-animation:0.34.0")
+-// Necesaria para animaciones más avanzadas si usas Accompanist
++    // ¡ESTA ES LA CLAVE PARA `collectAsState`!
++    // Reemplaza 'runtime-ktx' y 'runtime-livedata' por 'runtime' sin versión.
++    implementation("androidx.compose.runtime:runtime")
++    // implementation("androidx.compose.runtime:runtime-livedata:1.x.x") // <-- ELIMINAR
++    // implementation("androidx.compose.runtime:runtime-ktx:1.x.x")       // <-- ELIMINAR
+ 
+-// Testing
++    // Para la función viewModel() en Compose
++    // Esta librería SÍ necesita su versión porque no está en la BOM de Compose
++    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.6.2") // Usar una versión específica
++    // implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.x.x") // <-- ELIMINAR
++
++    // Testing (esto está bien)
+     testImplementation(libs.junit)
+     androidTestImplementation(libs.androidx.junit)
+     androidTestImplementation(libs.androidx.espresso.core)
+-
+ }
++
