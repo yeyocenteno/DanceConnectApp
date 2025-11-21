@@ -38,21 +38,7 @@ data class UserProfile(
     val postCount: Int,
     val favoriteStyles: List<String>,
     val posts: List<Post>
-) {
-    // ESTE ES EL CAMBIO CLAVE: Función para crear un perfil por defecto/vacio
-    companion object {
-        fun empty() = UserProfile(
-            username = "Cargando...", // Nombre temporal
-            bio = "",
-            profileImageUrl = "",
-            followerCount = 0,
-            followingCount = 0,
-            postCount = 0,
-            favoriteStyles = emptyList(),
-            posts = emptyList()
-        )
-    }
-}
+)
 
 data class Post(
     val id: Int,

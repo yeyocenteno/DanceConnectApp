@@ -4,7 +4,6 @@ import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
@@ -349,16 +348,10 @@ fun HomeScreen(
                     // 4. BOTTOM BAR CON ANIMACIÓN (Actualizada)
                     bottomBar = {
                         AnimatedVisibility(
-                            visible = isBottomBarVisible,
+                            visible = isBottomBarVisible,   // ← CORREGIDO
                             modifier = Modifier,
-                            enter = slideInVertically(
-                                animationSpec = tween(80),   // ⭐ mucho más rápido
-                                initialOffsetY = { it }
-                            ),
-                            exit = slideOutVertically(
-                                animationSpec = tween(80),   // ⭐ súper rápido
-                                targetOffsetY = { it }
-                            )
+                            enter = slideInVertically { it },
+                            exit = slideOutVertically { it }
                         ) {
                             BottomAppBar(
                                 modifier = Modifier

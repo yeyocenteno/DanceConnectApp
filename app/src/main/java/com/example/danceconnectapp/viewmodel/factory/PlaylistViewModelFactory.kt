@@ -9,7 +9,11 @@ class PlaylistViewModelFactory(
     private val repo: PlaylistRepository
 ) : ViewModelProvider.Factory {
 
+    @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
-        return PlaylistViewModel(repo) as T
+        if (modelClass.isAssignableFrom(PlaylistViewModel::class.java)) {
+            return PlaylistViewModel(repo) as T
+        }
+        throw IllegalArgumentException("Unknown ViewModel class")
     }
 }

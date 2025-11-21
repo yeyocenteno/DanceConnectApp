@@ -12,22 +12,25 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.danceconnectapp.R
+import com.example.danceconnectapp.R // Asegúrate de que esta importación sea correcta
 
+// Color de fondo minimalista (simulando el color del splash)
 val LightBackgroundColor = Color(0xFFF0F0F0)
 
-// --- Botón de Google adaptado a idToken ---
+// --- Botón de Google Modificado ---
 @Composable
-fun GoogleLoginButton(onClick: (String) -> Unit) {
+fun GoogleLoginButton(onClick: () -> Unit) {
     val buttonColor = Color.White
     val contentColor = Color(0xFF555555)
 
@@ -36,16 +39,15 @@ fun GoogleLoginButton(onClick: (String) -> Unit) {
         elevation = CardDefaults.cardElevation(8.dp),
         colors = CardDefaults.cardColors(containerColor = buttonColor),
         modifier = Modifier
+            // 💡 Más ancho
             .fillMaxWidth(0.85f)
-            .height(52.dp)
-            .clickable {
-                // 💡 Para pruebas enviamos un token fake
-                onClick("FAKE_ID_TOKEN_FOR_TESTING")
-            }
+            .height(52.dp) // Ligeramente más pequeño
+            .clickable(onClick = onClick)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxSize()
+                // 💡 Más padding horizontal (mayor espacio interno)
                 .padding(horizontal = 24.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
@@ -53,28 +55,30 @@ fun GoogleLoginButton(onClick: (String) -> Unit) {
             Image(
                 painter = painterResource(id = R.drawable.ic_google),
                 contentDescription = "Google Logo",
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(20.dp) // Icono ligeramente más pequeño
             )
             Spacer(modifier = Modifier.width(10.dp))
             Text(
                 text = "Iniciar sesión con Google",
                 color = contentColor,
                 fontWeight = FontWeight.Medium,
+                // 💡 Tipografía más pequeña
                 fontSize = 15.sp
             )
         }
     }
 }
 
-// --- Botón de Invitado sin cambios ---
+// --- Botón de Invitado Modificado ---
 @Composable
 fun GuestLoginButton(onClick: () -> Unit) {
     OutlinedButton(
         onClick = onClick,
         shape = RoundedCornerShape(24.dp),
         modifier = Modifier
+            // 💡 Más ancho
             .fillMaxWidth(0.85f)
-            .height(52.dp)
+            .height(52.dp) // Ligeramente más pequeño
             .padding(top = 8.dp),
         colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.Transparent),
         border = ButtonDefaults.outlinedButtonBorder().copy(
@@ -87,15 +91,17 @@ fun GuestLoginButton(onClick: () -> Unit) {
             text = "Ingresar como Invitado",
             color = Color.Black,
             fontWeight = FontWeight.Medium,
+            // 💡 Tipografía más pequeña
             fontSize = 15.sp
         )
     }
 }
 
-// --- Pantalla de Login adaptada ---
+// --- Pantalla de Login Principal ---
+
 @Composable
 fun LoginScreen(
-    onGoogleSignIn: (String) -> Unit = {},
+    onGoogleSignIn: () -> Unit = {},
     onGuestSignIn: () -> Unit = {}
 ) {
     val welcomePhrases = remember {
@@ -123,8 +129,10 @@ fun LoginScreen(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            // Frase de Bienvenida
             Text(
                 text = currentPhrase,
+                // 💡 Tipografía más pequeña
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Light,
                 color = Color(0xFF6A6A6A),
@@ -132,14 +140,18 @@ fun LoginScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .offset(y = (-40).dp)
-                    .graphicsLayer { this.alpha = alpha.value }
+                    .wrapContentHeight()
+                    .align(Alignment.CenterHorizontally)
+                    .graphicsLayer() { this.alpha = alpha.value }
             )
 
             Spacer(modifier = Modifier.height(32.dp))
 
+            // Logo
             Image(
                 painter = painterResource(id = R.drawable.logo_prueba),
                 contentDescription = "Logo de DanceConnect",
+                // 💡 Ligeramente más grande
                 modifier = Modifier
                     .size(200.dp)
                     .clip(RoundedCornerShape(20.dp)),
@@ -148,6 +160,7 @@ fun LoginScreen(
 
             Spacer(modifier = Modifier.height(64.dp))
 
+            // Botones
             GoogleLoginButton(onClick = onGoogleSignIn)
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -155,21 +168,23 @@ fun LoginScreen(
             GuestLoginButton(onClick = onGuestSignIn)
         }
 
+        // 💡 NUEVO: Texto de registro en la parte inferior
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .align(Alignment.BottomCenter)
                 .padding(bottom = 32.dp)
         ) {
+            // El texto completo puede ser clickable si lo deseas, simularemos un enlace
             Text(
                 text = "¿No tienes cuenta? Regístrate",
                 fontSize = 14.sp,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.Bold, // Negritas
                 color = Color.Black,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { /* Ir a pantalla de registro */ }
+                    .clickable { /* Acción para ir a la pantalla de registro */ }
             )
         }
     }
