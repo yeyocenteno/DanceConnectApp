@@ -6,13 +6,23 @@ import com.example.danceconnectapp.data.remote.RetrofitClient
 import com.example.danceconnectapp.ui.screens.DanceClass
 
 class ClassRepository(
-    private val prefs: UserPrefs
+    private val prefs: UserPrefs // Aunque no se use directamente aquí, se mantiene por el patrón
 ) {
     private val api = RetrofitClient.api
 
+    // 🔥 NUEVA FUNCIÓN: Obtener una clase por ID (Necesaria para ClassViewModel)
+    suspend fun getClass(id: String): Result<DanceClass> {
+        return try {
+            // Llama al endpoint GET /classes/{id}
+            Result.success(api.getClass(id))
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
 
     suspend fun getAllClasses(): Result<List<DanceClass>> {
         return try {
+            // Llama al endpoint GET /classes
             Result.success(api.getAllClasses())
         } catch (e: Exception) {
             Result.failure(e)
@@ -21,6 +31,7 @@ class ClassRepository(
 
     suspend fun saveClass(newClass: DanceClass): Result<Unit> {
         return try {
+            // Llama al endpoint POST /classes
             api.saveClass(newClass)
             Result.success(Unit)
         } catch (e: Exception) {
@@ -30,6 +41,7 @@ class ClassRepository(
 
     suspend fun deleteClass(id: String): Result<Unit> {
         return try {
+            // Llama al endpoint DELETE /classes/{id}
             api.deleteClass(id)
             Result.success(Unit)
         } catch (e: Exception) {

@@ -48,6 +48,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import java.sql.Date
+// Si usas java.util.Calendar para crear fechas futuras:
+import java.util.Calendar
 
 // --- PALETA DE COLORES PERSONALIZADA ---
 val AppBackground = Color(0xFFF0F0F0)    // Mismo del Splash/Login
@@ -57,9 +60,12 @@ val WhiteCard = Color(0xFFFFFFFF)
 
 // 1. Actualizamos el modelo de datos para incluir info extra (Playlist, Instructor, etc.)
 data class DanceClass(
+    // 🔥 CAMBIO CRÍTICO: El ID como clave única
+    val id: String,
     val title: String,
     val style: String,
     val difficulty: String,
+    val date: Date,
     val imageUrl: String,
     val instructorName: String = "Instructor Desconocido",
     val description: String = "Aprende los mejores pasos en esta clase intensiva diseñada para mejorar tu técnica y ritmo.",
@@ -617,14 +623,19 @@ fun ActionButton(icon: androidx.compose.ui.graphics.vector.ImageVector, text: St
 @Preview(showBackground = true)
 @Composable
 fun HomeScreenPreview() {
+    // Helper simple para crear una fecha futura para los ejemplos
+    fun getFutureSqlDate(days: Int): Date {
+        val calendar = Calendar.getInstance()
+        calendar.add(Calendar.DAY_OF_YEAR, days)
+        // java.util.Date a java.sql.Date (ambos usan el timestamp long)
+        return Date(calendar.timeInMillis)
+    }
+
     val sampleClasses = listOf(
-        DanceClass("Hip-Hop Power", "Hip-Hop", "Intermedio", "https://picsum.photos/300/300", spotifyPlaylistUrl = "https://open.spotify.com/playlist/37i9dQZF1DX0XUsuxWHRQd"),
-        DanceClass("Salsa Rápida", "Salsa", "Principiante", "https://picsum.photos/300/400"),
-        DanceClass("Tap Avanzado", "Tap", "Avanzado", "https://picsum.photos/400/300"),
-        DanceClass("Jazz Fusion", "Jazz", "Intermedio", "https://picsum.photos/300/350"),
-        DanceClass("Salsa Rápida", "Salsa", "Principiante", "https://picsum.photos/300/400"),
-        DanceClass("Tap Avanzado", "Tap", "Avanzado", "https://picsum.photos/400/300")
-    )
+        DanceClass("fbedf","Hip-Hop Power", "Hip-Hop", "Intermedio",date = getFutureSqlDate(7), "https://picsum.photos/300/300", spotifyPlaylistUrl = "https://open.spotify.com/playlist/37i9dQZF1DX0XUsuxWHRQd"),
+        DanceClass("fbfbf","Salsa Rápida", "Salsa", "Principiante",date = getFutureSqlDate(3), "https://picsum.photos/300/400"),
+        DanceClass("fbfbh","Tap Avanzado", "Tap", "Avanzado",date = getFutureSqlDate(7), "https://picsum.photos/400/300"),
+        )
 
     HomeScreen(
         classes = sampleClasses,

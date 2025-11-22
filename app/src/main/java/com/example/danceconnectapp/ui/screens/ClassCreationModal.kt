@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -22,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -30,11 +32,13 @@ import coil.compose.rememberAsyncImagePainter
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.sp
+import java.sql.Date
+import java.text.SimpleDateFormat
+import java.util.Locale
+import java.util.concurrent.TimeUnit
+import java.util.Calendar
 
 
-// ... (Paleta de colores y data class DanceClass)
-// Define los pasos del flujo
-// Reemplaza ClassCreationModal por AddClassScreen
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddClassScreen(
@@ -50,7 +54,7 @@ fun AddClassScreen(
 
     // 2. Estados de datos
     var selectedImageUri by remember { mutableStateOf<Uri?>(null) }
-    val imagePlaceholder = "https://picsum.photos/400/300" // Usa un valor real en producción
+    val imagePlaceholder = "https://picsum.photos/400/300"
 
     var title by remember { mutableStateOf("") }
     var style by remember { mutableStateOf("") }
@@ -59,31 +63,72 @@ fun AddClassScreen(
     var description by remember { mutableStateOf("") }
     var spotifyUrl by remember { mutableStateOf("") }
 
+    // 🔥 CAMBIO 1: Estado para la fecha
+    var selectedDate by remember { mutableStateOf<Date?>(null) }
+    val context = LocalContext.current
+
     // Define las opciones para los dropdowns
     val styleOptions = listOf("Hip-Hop", "Salsa", "Ballet", "Jazz", "Contemporáneo")
     val difficultyOptions = listOf("Principiante", "Intermedio", "Avanzado", "MasterClass")
 
+    // Lógica para mostrar el DatePicker
+    val dateDialogState = rememberDatePickerState(
+        initialSelectedDateMillis = System.currentTimeMillis()
+    )
+    var showDatePicker by remember { mutableStateOf(false) }
+
+    if (showDatePicker) {
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showDatePicker = false
+                        // Convertir Long (timestamp) a java.sql.Date
+                        dateDialogState.selectedDateMillis?.let { millis ->
+                            // Añadimos 12 horas para asegurar que la fecha sea correcta sin zona horaria
+                            selectedDate = Date(millis + TimeUnit.HOURS.toMillis(12))
+                        }
+                    }
+                ) {
+                    Text("Aceptar")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDatePicker = false }) {
+                    Text("Cancelar")
+                }
+            }
+        ) {
+            DatePicker(state = dateDialogState)
+        }
+    }
+
+
     // Función para manejar el guardado y la navegación
     val handleSave = fun() {
-        if (title.isBlank() || style.isBlank() || difficulty.isBlank()) {
-            return   // ← válido porque estamos en una función anónima
+        if (title.isBlank() || style.isBlank() || difficulty.isBlank() || selectedDate == null) {
+            return
         }
         val newClass = DanceClass(
+            id = "TEMP_ID", // TODO: Asegúrate de que DanceClass tenga ID. Usamos un placeholder temporal.
             title = title,
             style = style,
             difficulty = difficulty,
+            // 🔥 CAMBIO 3: Incluir la fecha en el objeto
+            date = selectedDate!!,
             imageUrl = selectedImageUri?.toString() ?: imagePlaceholder,
             instructorName = instructor.ifBlank { "Instructor Desconocido" },
             description = description.ifBlank { "Descripción pendiente." },
             spotifyPlaylistUrl = spotifyUrl.ifBlank { null }
         )
-        onClassCreated(newClass) // Llama al callback que gestiona el guardado y la navegación en AppNavigation
+        onClassCreated(newClass)
     }
 
     // Función para manejar la navegación hacia atrás en cada paso
     val navigateBack: () -> Unit = {
         when (currentStep) {
-            ClassCreationStep.SELECT_IMAGE -> onDismiss() // Si es el primer paso, cierra la pantalla
+            ClassCreationStep.SELECT_IMAGE -> onDismiss()
             ClassCreationStep.CROP_IMAGE -> currentStep = ClassCreationStep.SELECT_IMAGE
             ClassCreationStep.FILL_DETAILS -> currentStep = ClassCreationStep.CROP_IMAGE
         }
@@ -102,7 +147,6 @@ fun AddClassScreen(
                         }
                     )
                 },
-                // Botón de atrás en el TopAppBar
                 navigationIcon = {
                     IconButton(onClick = navigateBack) {
                         Icon(Icons.Default.ArrowBack, contentDescription = "Atrás")
@@ -111,14 +155,13 @@ fun AddClassScreen(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
             )
         },
-        containerColor = Color(0xFFF0F0F0) // Fondo claro para la pantalla
+        containerColor = Color(0xFFF0F0F0)
     ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding) // Relleno para que el contenido no quede bajo la TopBar
+                .padding(padding)
                 .padding(horizontal = 16.dp)
-                //.verticalScroll(rememberScrollState())
         ) {
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -132,7 +175,6 @@ fun AddClassScreen(
                             currentStep = ClassCreationStep.CROP_IMAGE
                         }
                     )
-                    // Añadimos un Spacer para que el scroll funcione correctamente en la pantalla completa
                     Spacer(modifier = Modifier.height(32.dp))
                 }
 
@@ -154,6 +196,9 @@ fun AddClassScreen(
                         instructor = instructor, onInstructorChange = { instructor = it },
                         description = description, onDescriptionChange = { description = it },
                         spotifyUrl = spotifyUrl, onSpotifyUrlChange = { spotifyUrl = it },
+                        // 🔥 Pasamos el estado de la fecha y el callback del selector
+                        selectedDate = selectedDate,
+                        onDateClick = { showDatePicker = true },
                         onSave = handleSave,
                         onBack = { currentStep = ClassCreationStep.CROP_IMAGE }
                     )
@@ -163,15 +208,14 @@ fun AddClassScreen(
     }
 }
 
+// ... (ImageSelectionStep y ImageCropStep se mantienen iguales) ...
+
 @Composable
 fun ImageSelectionStep(
     selectedImageUri: Uri?,
     onImageSelected: (Uri) -> Unit
 ) {
     // Nota: Aquí solo simulamos la acción de abrir la galería.
-    // En una aplicación real, se usaría rememberLauncherForActivityResult.
-
-    // Usamos el placeholder para la demostración
     val mockUri = remember { Uri.parse("https://picsum.photos/400/300") }
 
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -185,7 +229,6 @@ fun ImageSelectionStep(
                 )
                 .clip(RoundedCornerShape(16.dp))
                 .clickable {
-                    // Simula la selección de una imagen y avanza.
                     onImageSelected(mockUri)
                 },
             contentAlignment = Alignment.Center
@@ -208,8 +251,8 @@ fun ImageSelectionStep(
 
         Spacer(modifier = Modifier.height(24.dp))
         Button(
-            onClick = { onImageSelected(mockUri) }, // Usamos mockUri para la demo
-            enabled = selectedImageUri != mockUri, // Habilita el botón si ya hay una selección (o simula la selección)
+            onClick = { onImageSelected(mockUri) },
+            enabled = selectedImageUri != mockUri,
             colors = ButtonDefaults.buttonColors(containerColor = ElegantBrown)
         ) {
             Text("Continuar con esta Imagen")
@@ -224,24 +267,21 @@ fun ImageCropStep(
     onBack: () -> Unit
 ) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        // Área donde se mostraría el control de recorte
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(300.dp)
                 .clip(RoundedCornerShape(16.dp))
-                .background(Color(0xFFE0E0E0)), // Fondo para simular el área de recorte
+                .background(Color(0xFFE0E0E0)),
             contentAlignment = Alignment.Center
         ) {
             if (imageUri != null) {
-                // Muestra la imagen, con un marco para simular la vista previa de recorte
                 Image(
                     painter = rememberAsyncImagePainter(imageUri),
                     contentDescription = "Vista previa de recorte",
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop
                 )
-                // Marco simulado de recorte (ejemplo 1:1)
                 Box(
                     modifier = Modifier
                         .size(200.dp)
@@ -264,6 +304,8 @@ fun ImageCropStep(
         }
     }
 }
+
+// 🔥 CAMBIO EN LA FIRMA DE ESTE COMPOSABLE
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DetailsFormStep(
@@ -273,19 +315,30 @@ fun DetailsFormStep(
     instructor: String, onInstructorChange: (String) -> Unit,
     description: String, onDescriptionChange: (String) -> Unit,
     spotifyUrl: String, onSpotifyUrlChange: (String) -> Unit,
+    // 🔥 NUEVOS PARÁMETROS DE FECHA
+    selectedDate: Date?,
+    onDateClick: () -> Unit,
+    // FIN NUEVOS PARÁMETROS
     onSave: () -> Unit,
     onBack: () -> Unit
 ) {
     var expandedStyle by remember { mutableStateOf(false) }
     var expandedDifficulty by remember { mutableStateOf(false) }
 
+    // Formato de fecha para mostrar en el botón
+    val dateFormatter = remember { SimpleDateFormat("EEEE, dd MMM yyyy", Locale("es", "ES")) }
+    val dateText = remember(selectedDate) {
+        selectedDate?.let { dateFormatter.format(it) } ?: "Seleccionar Fecha del Evento"
+    }
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
-            .heightIn(max = 450.dp) // Limitar altura para el scroll
+            .heightIn(max = 600.dp) // Aumentamos la altura para que quepa el nuevo campo
     ) {
 
+        // ... (Campos Título, Estilo, Dificultad, Instructor se mantienen iguales) ...
         // Campo Título
         OutlinedTextField(
             value = title,
@@ -360,6 +413,26 @@ fun DetailsFormStep(
             modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
         )
 
+        // 🔥 CAMBIO 2: Campo de Selección de Fecha
+        OutlinedButton(
+            onClick = onDateClick,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 8.dp),
+            colors = ButtonDefaults.outlinedButtonColors(
+                contentColor = if (selectedDate != null) Color.Black else Color.Gray,
+                containerColor = Color.White
+            ),
+            border = BorderStroke(1.dp, Color.LightGray)
+        ) {
+            Icon(Icons.Filled.CalendarMonth, contentDescription = "Fecha", modifier = Modifier.size(20.dp))
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                dateText,
+                fontWeight = if (selectedDate != null) FontWeight.SemiBold else FontWeight.Normal
+            )
+        }
+
         // Campo Descripción
         OutlinedTextField(
             value = description,
@@ -389,7 +462,12 @@ fun DetailsFormStep(
             OutlinedButton(onClick = onBack) {
                 Text("Anterior")
             }
-            Button(onClick = onSave, colors = ButtonDefaults.buttonColors(containerColor = ElegantBrown)) {
+            Button(
+                onClick = onSave,
+                // Deshabilitar si faltan campos obligatorios
+                enabled = title.isNotBlank() && style.isNotBlank() && difficulty.isNotBlank() && selectedDate != null,
+                colors = ButtonDefaults.buttonColors(containerColor = ElegantBrown)
+            ) {
                 Text("Publicar Clase")
             }
         }

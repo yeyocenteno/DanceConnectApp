@@ -21,6 +21,7 @@ import com.example.danceconnectapp.data.local.UserPrefs
 import com.example.danceconnectapp.data.remote.RetrofitClient
 import com.example.danceconnectapp.data.repository.AuthRepository
 import com.example.danceconnectapp.data.repository.PlaylistRepository
+import com.example.danceconnectapp.data.repository.ProfileRepository
 import com.example.danceconnectapp.ui.screens.HomeScreen
 import com.example.danceconnectapp.ui.screens.ProfileScreen
 import com.example.danceconnectapp.ui.screens.AddClassScreen
@@ -31,8 +32,12 @@ import com.example.danceconnectapp.ui.screens.PlaylistScreen
 import com.example.danceconnectapp.ui.screens.Post
 import com.example.danceconnectapp.ui.screens.UserProfile
 import com.example.danceconnectapp.viewmodel.PlaylistViewModel
+import com.example.danceconnectapp.viewmodel.ProfileViewModel
 import com.example.danceconnectapp.viewmodel.factory.LoginViewModelFactory
 import com.example.danceconnectapp.viewmodel.factory.PlaylistViewModelFactory
+import com.example.danceconnectapp.viewmodel.factory.ProfileViewModelFactory
+import java.sql.Date
+import java.util.Calendar
 
 // Datos de prueba
 private val dummyProfile = UserProfile(
@@ -69,29 +74,39 @@ fun AppNavigation() {
     // 2. Repositories (Ahora es seguro crearlos)
     val authRepository = remember { AuthRepository(prefs) }
     val playlistRepository = remember { PlaylistRepository(prefs) }
+    val profileRepository = remember { ProfileRepository(prefs) } // 🔥 NUEVO REPOSITORIO
+
 
     // 3. Factories
     val loginFactory = remember { LoginViewModelFactory(authRepository) }
     val playlistFactory = remember { PlaylistViewModelFactory(playlistRepository) }
+    val profileFactory = remember { ProfileViewModelFactory(profileRepository) } // 🔥 NUEVA FACTORY
 
+
+    // Helper simple para crear una fecha futura para los ejemplos
+    fun getFutureSqlDate(days: Int): Date {
+        val calendar = Calendar.getInstance()
+        calendar.add(Calendar.DAY_OF_YEAR, days)
+        // java.util.Date a java.sql.Date (ambos usan el timestamp long)
+        return Date(calendar.timeInMillis)
+    }
 
     // Cargar datos iniciales
     LaunchedEffect(Unit) {
         // Mantenemos la carga de datos aquí, ya que es una operación de efecto secundario (side-effect)
         classes.addAll(
             listOf(
-                DanceClass("Salsa Rápida", "Salsa", "Principiante", "https://scontent.fagu4-1.fna.fbcdn.net/v/t51.75761-15/509262420_18377430604192103_1243670006643027085_n.jpg?_nc_cat=105&ccb=1-7&_nc_sid=127cfc&_nc_eui2=AeGZY5fC_c0lA-eCPh_WNlwdO-ZZqD5yRSA75lmoPnJFIAbOirGDG9uu3zNEpZnS6FRHlmdtYmT2NytBFjZgajqY&_nc_ohc=Q5nDtPkBwscQ7kNvwGV4i4G&_nc_oc=AdnmzmfKtQEfDvkZGKKrg5ynyPVkqXT3DiaKpKdzmiH3eqwJFZq0KAmoiMpM5F8ojV7y8fDqhTZLtKNzj4PVngZO&_nc_zt=23&_nc_ht=scontent.fagu4-1.fna&_nc_gid=fziCDB16yXUM_0bXI8WYWQ&oh=00_Afi1WvQS2ti97gVZBEznzbaTfH1mu613Dy9zPGFBEYPYvw&oe=69242380"),
-                DanceClass("Ballet Clásico", "Ballet", "Avanzado", "https://scontent.fagu4-1.fna.fbcdn.net/v/t51.75761-15/504000700_18377514673192103_2582446249923804434_n.jpg?_nc_cat=104&ccb=1-7&_nc_sid=127cfc&_nc_eui2=AeGj6nThIGyqFD5U_Sw_dzJnTuv2n30Icd1O6_affQhx3UK0xjULBT624DnZz5qFMIekQx4i-h1zzNJizAdeCjCY&_nc_ohc=wjjN4Friyz4Q7kNvwFr2Glc&_nc_oc=AdlGaU6GKWasrkCH_GFFiqwjKFf36HipX7wOv7s0DuOL5lyXnXksDF96pMKrVHvFFsHzhHlLfQgon_P_rhvrgvxH&_nc_zt=23&_nc_ht=scontent.fagu4-1.fna&_nc_gid=OVfrEq9RgF56eWwFryQKhg&oh=00_AfjRKMAPBc11kqhz7HeyZb_MdWJCDG3AnWYvXN8NUd3jfg&oe=6924256F"),
-                DanceClass("Jazz Fusion", "Jazz", "Intermedio", "https://scontent.fagu4-1.fna.fbcdn.net/v/t51.82787-15/572663282_18396593005192103_7230898758269683360_n.jpg?_nc_cat=111&ccb=1-7&_nc_sid=127cfc&_nc_eui2=AeHn3NwEQLm8E1klE3yjZYCrKpAb1fWGx9cqkBvV9YbH17WN17kTLIIGs8uPcOVioyWCEuIBAReUKYGNpzEHmUVi&_nc_ohc=q5Iot4nv2Z8Q7kNvwHtX8aQ&_nc_oc=AdkNVqIN5PX8U-lfXOm7VSOtuZdyk481ph8AXZG58MGAqrcLgUWyT1qdyK1KBE74oMDeaJkn-_Jbls6pFgegd77I&_nc_zt=23&_nc_ht=scontent.fagu4-1.fna&_nc_gid=MydjM5b_lNlCkgWR2zt6qg&oh=00_AfjW_BcAFfip56w3VjJcC6Ao7JWK_gyhICvsos4j66pAJQ&oe=6924205F"),
-                DanceClass("RECLUTAMIENTO", "Casting", "", "https://scontent.fagu3-1.fna.fbcdn.net/v/t51.82787-15/571037975_18539290948059759_3019500081084335192_n.jpg?_nc_cat=104&ccb=1-7&_nc_sid=127cfc&_nc_eui2=AeFK472g0B-5g340wZpoNkDUftUHmTxgAxF-1QeZPGADEV_uLskuyZbx1dKC_CD2_4djC_UyC-Xid5BF_NkLKQTn&_nc_ohc=PAyohr_o9WYQ7kNvwGRcxYC&_nc_oc=AdlYoYvpkiUHfES_6jeM-qFWE07LNhT5_Q9RUMemtQnJNei0Fi8GFmSlrjpa2WoSStcbDDdj0NnBDcItzjyCeVot&_nc_zt=23&_nc_ht=scontent.fagu3-1.fna&_nc_gid=ACOAK6sn30OpAP3OnCqGWA&oh=00_AfiAQrRPE_Pj54xrKgQIuZ8PaJVGrgFLHOJuzZnn1Lp_9g&oe=6926B2CE"),
-                DanceClass("ShowCase ReSound", "Showcase", "FREE", "https://scontent.fagu4-1.fna.fbcdn.net/v/t39.30808-6/469193012_18353230372192103_4701725994456148910_n.jpg?_nc_cat=110&ccb=1-7&_nc_sid=127cfc&_nc_eui2=AeGpk9gVSF5DdkCX0dHLMN2BCWo9cnbWEWEJaj1ydtYRYbE6EvUpiV8QJIjnuUEkNKlL1--L5vDhzRM-23yczRre&_nc_ohc=WD1XqRRcuFMQ7kNvwGsHqAc&_nc_oc=AdnEvkhVLMki0JNNbv903QOiCwxxUGXS5Kay82D3Tp_HuzcWspgddWKqLeGXslCYfv07G7WazLPHrdwNlqxJMxPT&_nc_zt=23&_nc_ht=scontent.fagu4-1.fna&_nc_gid=cX0GMapNypbqUeV18ZrchA&oh=00_AfhHCPkGoujSikSxsu2JqlQcwTHBiBRFmP121zJFaJ3sLw&oe=69241E3C"),
-                DanceClass("MBM Avanzado", "Hip-Hop", "Avanzado", "https://scontent.fagu3-1.fna.fbcdn.net/v/t51.75761-15/465492283_18348934210192103_8638700925748983349_n.jpg?_nc_cat=110&ccb=1-7&_nc_sid=127cfc&_nc_eui2=AeGiE5tvWAeaF3ZklF8l-0Y4Lxhzi6C2DH4vGHOLoLYMfhWrzrXi-U31dq_g0rPRzPLZqXyvDXmUKSfP1v4dMNBF&_nc_ohc=W1jxo28-qKAQ7kNvwFzqVW7&_nc_oc=AdmZiZepM0enMhxbVcHm9bOgg4DHaJDPzQaonO0QAuSMzT4EBgqPgMzMNvNF9oEJ6EGHgd561WTyklf2zJrWwSU6&_nc_zt=23&_nc_ht=scontent.fagu3-1.fna&_nc_gid=9DceQ0GAiUIL0Elkq_PaZg&oh=00_AfgR9WBmIJ2w2EXjXGhj3WJGdSMzD1BX1eyhnlCuy-Ydcw&oe=6926CB60"),
-                DanceClass("Salsa Rápida", "Salsa", "Principiante", "https://scontent.fagu4-1.fna.fbcdn.net/v/t51.75761-15/509262420_18377430604192103_1243670006643027085_n.jpg?_nc_cat=105&ccb=1-7&_nc_sid=127cfc&_nc_eui2=AeGZY5fC_c0lA-eCPh_WNlwdO-ZZqD5yRSA75lmoPnJFIAbOirGDG9uu3zNEpZnS6FRHlmdtYmT2NytBFjZgajqY&_nc_ohc=Q5nDtPkBwscQ7kNvwGV4i4G&_nc_oc=AdnmzmfKtQEfDvkZGKKrg5ynyPVkqXT3DiaKpKdzmiH3eqwJFZq0KAmoiMpM5F8ojV7y8fDqhTZLtKNzj4PVngZO&_nc_zt=23&_nc_ht=scontent.fagu4-1.fna&_nc_gid=fziCDB16yXUM_0bXI8WYWQ&oh=00_Afi1WvQS2ti97gVZBEznzbaTfH1mu613Dy9zPGFBEYPYvw&oe=69242380"),
-                DanceClass("ShowCase ReSound", "Showcase", "FREE", "https://scontent.fagu4-1.fna.fbcdn.net/v/t39.30808-6/469193012_18353230372192103_4701725994456148910_n.jpg?_nc_cat=110&ccb=1-7&_nc_sid=127cfc&_nc_eui2=AeGpk9gVSF5DdkCX0dHLMN2BCWo9cnbWEWEJaj1ydtYRYbE6EvUpiV8QJIjnuUEkNKlL1--L5vDhzRM-23yczRre&_nc_ohc=WD1XqRRcuFMQ7kNvwGsHqAc&_nc_oc=AdnEvkhVLMki0JNNbv903QOiCwxxUGXS5Kay82D3Tp_HuzcWspgddWKqLeGXslCYfv07G7WazLPHrdwNlqxJMxPT&_nc_zt=23&_nc_ht=scontent.fagu4-1.fna&_nc_gid=cX0GMapNypbqUeV18ZrchA&oh=00_AfhHCPkGoujSikSxsu2JqlQcwTHBiBRFmP121zJFaJ3sLw&oe=69241E3C"),
-                DanceClass("Ballet Clásico", "Ballet", "Avanzado", "https://scontent.fagu4-1.fna.fbcdn.net/v/t51.75761-15/504000700_18377514673192103_2582446249923804434_n.jpg?_nc_cat=104&ccb=1-7&_nc_sid=127cfc&_nc_eui2=AeGj6nThIGyqFD5U_Sw_dzJnTuv2n30Icd1O6_affQhx3UK0xjULBT624DnZz5qFMIekQx4i-h1zzNJizAdeCjCY&_nc_ohc=wjjN4Friyz4Q7kNvwFr2Glc&_nc_oc=AdlGaU6GKWasrkCH_GFFiqwjKFf36HipX7wOv7s0DuOL5lyXnXksDF96pMKrVHvFFsHzhHlLfQgon_P_rhvrgvxH&_nc_zt=23&_nc_ht=scontent.fagu4-1.fna&_nc_gid=OVfrEq9RgF56eWwFryQKhg&oh=00_AfjRKMAPBc11kqhz7HeyZb_MdWJCDG3AnWYvXN8NUd3jfg&oe=6924256F"),
-                DanceClass("Jazz Fusion", "Jazz", "Intermedio", "https://scontent.fagu3-1.fna.fbcdn.net/v/t39.30808-6/482053036_1057057443120329_1871657617903086873_n.jpg?_nc_cat=106&ccb=1-7&_nc_sid=127cfc&_nc_eui2=AeF05FSl56fiPYfHMuiDJz7KSq3TzcSw3xVKrdPNxLDfFVIR-xUkli95rQg3Nf0t-Q7zNlXXBf2JsH0BYXHl9Yat&_nc_ohc=6p4lGQ73ggYQ7kNvwFxUgR5&_nc_oc=AdmR-j8WsP7bMId0jIKnjRh-uNGPEYmRKd1uoovOMZ8SYk-zgQQypAQKFLJwKoZ5wu-LkeYpupadQZXWEAr-va55&_nc_zt=23&_nc_ht=scontent.fagu3-1.fna&_nc_gid=hRNilZBYhNQD2ggC0sYGhw&oh=00_AfjBr_bYP3GPBShxYnyq7HE_Pa2ydrue-PPFgSEVI2yK8w&oe=69269EE9"),
-                DanceClass("ShowCase ReSound", "Showcase", "FREE", "https://scontent.fagu4-1.fna.fbcdn.net/v/t39.30808-6/469193012_18353230372192103_4701725994456148910_n.jpg?_nc_cat=110&ccb=1-7&_nc_sid=127cfc&_nc_eui2=AeGpk9gVSF5DdkCX0dHLMN2BCWo9cnbWEWEJaj1ydtYRYbE6EvUpiV8QJIjnuUEkNKlL1--L5vDhzRM-23yczRre&_nc_ohc=WD1XqRRcuFMQ7kNvwGsHqAc&_nc_oc=AdnEvkhVLMki0JNNbv903QOiCwxxUGXS5Kay82D3Tp_HuzcWspgddWKqLeGXslCYfv07G7WazLPHrdwNlqxJMxPT&_nc_zt=23&_nc_ht=scontent.fagu4-1.fna&_nc_gid=cX0GMapNypbqUeV18ZrchA&oh=00_AfhHCPkGoujSikSxsu2JqlQcwTHBiBRFmP121zJFaJ3sLw&oe=69241E3C"),
-                DanceClass("Ballet Clásico", "Ballet", "Avanzado", "https://scontent.fagu4-1.fna.fbcdn.net/v/t51.75761-15/504000700_18377514673192103_2582446249923804434_n.jpg?_nc_cat=104&ccb=1-7&_nc_sid=127cfc&_nc_eui2=AeGj6nThIGyqFD5U_Sw_dzJnTuv2n30Icd1O6_affQhx3UK0xjULBT624DnZz5qFMIekQx4i-h1zzNJizAdeCjCY&_nc_ohc=wjjN4Friyz4Q7kNvwFr2Glc&_nc_oc=AdlGaU6GKWasrkCH_GFFiqwjKFf36HipX7wOv7s0DuOL5lyXnXksDF96pMKrVHvFFsHzhHlLfQgon_P_rhvrgvxH&_nc_zt=23&_nc_ht=scontent.fagu4-1.fna&_nc_gid=OVfrEq9RgF56eWwFryQKhg&oh=00_AfjRKMAPBc11kqhz7HeyZb_MdWJCDG3AnWYvXN8NUd3jfg&oe=6924256F"),
+                DanceClass("dd1t5","Salsa Rápida", "Salsa", "Principiante", getFutureSqlDate(1),"https://scontent.fagu4-1.fna.fbcdn.net/v/t51.75761-15/509262420_18377430604192103_1243670006643027085_n.jpg?_nc_cat=105&ccb=1-7&_nc_sid=127cfc&_nc_eui2=AeGZY5fC_c0lA-eCPh_WNlwdO-ZZqD5yRSA75lmoPnJFIAbOirGDG9uu3zNEpZnS6FRHlmdtYmT2NytBFjZgajqY&_nc_ohc=Q5nDtPkBwscQ7kNvwGV4i4G&_nc_oc=AdnmzmfKtQEfDvkZGKKrg5ynyPVkqXT3DiaKpKdzmiH3eqwJFZq0KAmoiMpM5F8ojV7y8fDqhTZLtKNzj4PVngZO&_nc_zt=23&_nc_ht=scontent.fagu4-1.fna&_nc_gid=fziCDB16yXUM_0bXI8WYWQ&oh=00_Afi1WvQS2ti97gVZBEznzbaTfH1mu613Dy9zPGFBEYPYvw&oe=69242380"),
+                DanceClass("ddt25","Ballet Clásico", "Ballet", "Avanzado",getFutureSqlDate(7), "https://scontent.fagu4-1.fna.fbcdn.net/v/t51.75761-15/504000700_18377514673192103_2582446249923804434_n.jpg?_nc_cat=104&ccb=1-7&_nc_sid=127cfc&_nc_eui2=AeGj6nThIGyqFD5U_Sw_dzJnTuv2n30Icd1O6_affQhx3UK0xjULBT624DnZz5qFMIekQx4i-h1zzNJizAdeCjCY&_nc_ohc=wjjN4Friyz4Q7kNvwFr2Glc&_nc_oc=AdlGaU6GKWasrkCH_GFFiqwjKFf36HipX7wOv7s0DuOL5lyXnXksDF96pMKrVHvFFsHzhHlLfQgon_P_rhvrgvxH&_nc_zt=23&_nc_ht=scontent.fagu4-1.fna&_nc_gid=OVfrEq9RgF56eWwFryQKhg&oh=00_AfjRKMAPBc11kqhz7HeyZb_MdWJCDG3AnWYvXN8NUd3jfg&oe=6924256F"),
+                DanceClass("ddt53","Jazz Fusion", "Jazz", "Intermedio",getFutureSqlDate(4), "https://scontent.fagu4-1.fna.fbcdn.net/v/t51.82787-15/572663282_18396593005192103_7230898758269683360_n.jpg?_nc_cat=111&ccb=1-7&_nc_sid=127cfc&_nc_eui2=AeHn3NwEQLm8E1klE3yjZYCrKpAb1fWGx9cqkBvV9YbH17WN17kTLIIGs8uPcOVioyWCEuIBAReUKYGNpzEHmUVi&_nc_ohc=q5Iot4nv2Z8Q7kNvwHtX8aQ&_nc_oc=AdkNVqIN5PX8U-lfXOm7VSOtuZdyk481ph8AXZG58MGAqrcLgUWyT1qdyK1KBE74oMDeaJkn-_Jbls6pFgegd77I&_nc_zt=23&_nc_ht=scontent.fagu4-1.fna&_nc_gid=MydjM5b_lNlCkgWR2zt6qg&oh=00_AfjW_BcAFfip56w3VjJcC6Ao7JWK_gyhICvsos4j66pAJQ&oe=6924205F"),
+                DanceClass("ddt5","RECLUTAMIENTO", "Casting", "",getFutureSqlDate(9), "https://scontent.fagu3-1.fna.fbcdn.net/v/t51.82787-15/571037975_18539290948059759_3019500081084335192_n.jpg?_nc_cat=104&ccb=1-7&_nc_sid=127cfc&_nc_eui2=AeFK472g0B-5g340wZpoNkDUftUHmTxgAxF-1QeZPGADEV_uLskuyZbx1dKC_CD2_4djC_UyC-Xid5BF_NkLKQTn&_nc_ohc=PAyohr_o9WYQ7kNvwGRcxYC&_nc_oc=AdlYoYvpkiUHfES_6jeM-qFWE07LNhT5_Q9RUMemtQnJNei0Fi8GFmSlrjpa2WoSStcbDDdj0NnBDcItzjyCeVot&_nc_zt=23&_nc_ht=scontent.fagu3-1.fna&_nc_gid=ACOAK6sn30OpAP3OnCqGWA&oh=00_AfiAQrRPE_Pj54xrKgQIuZ8PaJVGrgFLHOJuzZnn1Lp_9g&oe=6926B2CE"),
+                DanceClass("3ddt5","ShowCase ReSound", "Showcase", "FREE", getFutureSqlDate(11),"https://scontent.fagu4-1.fna.fbcdn.net/v/t39.30808-6/469193012_18353230372192103_4701725994456148910_n.jpg?_nc_cat=110&ccb=1-7&_nc_sid=127cfc&_nc_eui2=AeGpk9gVSF5DdkCX0dHLMN2BCWo9cnbWEWEJaj1ydtYRYbE6EvUpiV8QJIjnuUEkNKlL1--L5vDhzRM-23yczRre&_nc_ohc=WD1XqRRcuFMQ7kNvwGsHqAc&_nc_oc=AdnEvkhVLMki0JNNbv903QOiCwxxUGXS5Kay82D3Tp_HuzcWspgddWKqLeGXslCYfv07G7WazLPHrdwNlqxJMxPT&_nc_zt=23&_nc_ht=scontent.fagu4-1.fna&_nc_gid=cX0GMapNypbqUeV18ZrchA&oh=00_AfhHCPkGoujSikSxsu2JqlQcwTHBiBRFmP121zJFaJ3sLw&oe=69241E3C"),
+                DanceClass("dd4t5","MBM Avanzado", "Hip-Hop", "Avanzado", getFutureSqlDate(2),"https://scontent.fagu3-1.fna.fbcdn.net/v/t51.75761-15/465492283_18348934210192103_8638700925748983349_n.jpg?_nc_cat=110&ccb=1-7&_nc_sid=127cfc&_nc_eui2=AeGiE5tvWAeaF3ZklF8l-0Y4Lxhzi6C2DH4vGHOLoLYMfhWrzrXi-U31dq_g0rPRzPLZqXyvDXmUKSfP1v4dMNBF&_nc_ohc=W1jxo28-qKAQ7kNvwFzqVW7&_nc_oc=AdmZiZepM0enMhxbVcHm9bOgg4DHaJDPzQaonO0QAuSMzT4EBgqPgMzMNvNF9oEJ6EGHgd561WTyklf2zJrWwSU6&_nc_zt=23&_nc_ht=scontent.fagu3-1.fna&_nc_gid=9DceQ0GAiUIL0Elkq_PaZg&oh=00_AfgR9WBmIJ2w2EXjXGhj3WJGdSMzD1BX1eyhnlCuy-Ydcw&oe=6926CB60"),
+                DanceClass("dd5t5","Salsa Rápida", "Salsa", "Principiante",getFutureSqlDate(3), "https://scontent.fagu4-1.fna.fbcdn.net/v/t51.75761-15/509262420_18377430604192103_1243670006643027085_n.jpg?_nc_cat=105&ccb=1-7&_nc_sid=127cfc&_nc_eui2=AeGZY5fC_c0lA-eCPh_WNlwdO-ZZqD5yRSA75lmoPnJFIAbOirGDG9uu3zNEpZnS6FRHlmdtYmT2NytBFjZgajqY&_nc_ohc=Q5nDtPkBwscQ7kNvwGV4i4G&_nc_oc=AdnmzmfKtQEfDvkZGKKrg5ynyPVkqXT3DiaKpKdzmiH3eqwJFZq0KAmoiMpM5F8ojV7y8fDqhTZLtKNzj4PVngZO&_nc_zt=23&_nc_ht=scontent.fagu4-1.fna&_nc_gid=fziCDB16yXUM_0bXI8WYWQ&oh=00_Afi1WvQS2ti97gVZBEznzbaTfH1mu613Dy9zPGFBEYPYvw&oe=69242380"),
+                DanceClass("ddt65","ShowCase ReSound", "Showcase", "FREE",getFutureSqlDate(14), "https://scontent.fagu4-1.fna.fbcdn.net/v/t39.30808-6/469193012_18353230372192103_4701725994456148910_n.jpg?_nc_cat=110&ccb=1-7&_nc_sid=127cfc&_nc_eui2=AeGpk9gVSF5DdkCX0dHLMN2BCWo9cnbWEWEJaj1ydtYRYbE6EvUpiV8QJIjnuUEkNKlL1--L5vDhzRM-23yczRre&_nc_ohc=WD1XqRRcuFMQ7kNvwGsHqAc&_nc_oc=AdnEvkhVLMki0JNNbv903QOiCwxxUGXS5Kay82D3Tp_HuzcWspgddWKqLeGXslCYfv07G7WazLPHrdwNlqxJMxPT&_nc_zt=23&_nc_ht=scontent.fagu4-1.fna&_nc_gid=cX0GMapNypbqUeV18ZrchA&oh=00_AfhHCPkGoujSikSxsu2JqlQcwTHBiBRFmP121zJFaJ3sLw&oe=69241E3C"),
+                DanceClass("ddt75","Jazz Fusion", "Jazz", "Intermedio", getFutureSqlDate(17),"https://scontent.fagu3-1.fna.fbcdn.net/v/t39.30808-6/482053036_1057057443120329_1871657617903086873_n.jpg?_nc_cat=106&ccb=1-7&_nc_sid=127cfc&_nc_eui2=AeF05FSl56fiPYfHMuiDJz7KSq3TzcSw3xVKrdPNxLDfFVIR-xUkli95rQg3Nf0t-Q7zNlXXBf2JsH0BYXHl9Yat&_nc_ohc=6p4lGQ73ggYQ7kNvwFxUgR5&_nc_oc=AdmR-j8WsP7bMId0jIKnjRh-uNGPEYmRKd1uoovOMZ8SYk-zgQQypAQKFLJwKoZ5wu-LkeYpupadQZXWEAr-va55&_nc_zt=23&_nc_ht=scontent.fagu3-1.fna&_nc_gid=hRNilZBYhNQD2ggC0sYGhw&oh=00_AfjBr_bYP3GPBShxYnyq7HE_Pa2ydrue-PPFgSEVI2yK8w&oe=69269EE9"),
+                DanceClass("ddt55","ShowCase ReSound", "Showcase", "FREE", getFutureSqlDate(4),"https://scontent.fagu4-1.fna.fbcdn.net/v/t39.30808-6/469193012_18353230372192103_4701725994456148910_n.jpg?_nc_cat=110&ccb=1-7&_nc_sid=127cfc&_nc_eui2=AeGpk9gVSF5DdkCX0dHLMN2BCWo9cnbWEWEJaj1ydtYRYbE6EvUpiV8QJIjnuUEkNKlL1--L5vDhzRM-23yczRre&_nc_ohc=WD1XqRRcuFMQ7kNvwGsHqAc&_nc_oc=AdnEvkhVLMki0JNNbv903QOiCwxxUGXS5Kay82D3Tp_HuzcWspgddWKqLeGXslCYfv07G7WazLPHrdwNlqxJMxPT&_nc_zt=23&_nc_ht=scontent.fagu4-1.fna&_nc_gid=cX0GMapNypbqUeV18ZrchA&oh=00_AfhHCPkGoujSikSxsu2JqlQcwTHBiBRFmP121zJFaJ3sLw&oe=69241E3C"),
+                DanceClass("d1dt5","Ballet Clásico", "Ballet", "Avanzado", getFutureSqlDate(2),"https://scontent.fagu4-1.fna.fbcdn.net/v/t51.75761-15/504000700_18377514673192103_2582446249923804434_n.jpg?_nc_cat=104&ccb=1-7&_nc_sid=127cfc&_nc_eui2=AeGj6nThIGyqFD5U_Sw_dzJnTuv2n30Icd1O6_affQhx3UK0xjULBT624DnZz5qFMIekQx4i-h1zzNJizAdeCjCY&_nc_ohc=wjjN4Friyz4Q7kNvwFr2Glc&_nc_oc=AdlGaU6GKWasrkCH_GFFiqwjKFf36HipX7wOv7s0DuOL5lyXnXksDF96pMKrVHvFFsHzhHlLfQgon_P_rhvrgvxH&_nc_zt=23&_nc_ht=scontent.fagu4-1.fna&_nc_gid=OVfrEq9RgF56eWwFryQKhg&oh=00_AfjRKMAPBc11kqhz7HeyZb_MdWJCDG3AnWYvXN8NUd3jfg&oe=6924256F"),
                 )
         )
     }
@@ -199,9 +214,13 @@ fun AppNavigation() {
                 ) + fadeIn(tween(500))
             }
         ) {
+            // 🔥 INYECCIÓN DEL VIEWMODEL 🔥
+            val profileViewModel: ProfileViewModel = viewModel(factory = profileFactory)
+
             ProfileScreen(
-                profile = dummyProfile,
-                onEditProfileClick = { /* TODO */ }
+                // PASAMOS EL VIEW MODEL EN LUGAR DEL OBJETO DUMMY
+                viewModel = profileViewModel,
+                onEditProfileClick = { /* TODO: Navegar a pantalla de edición */ }
             )
         }
 
