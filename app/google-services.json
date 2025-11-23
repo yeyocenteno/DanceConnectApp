@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "218260974204",
+    "project_id": "danceconnectapp",
+    "storage_bucket": "danceconnectapp.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:218260974204:android:b38f6f9bf960480bd8b7f9",
+        "android_client_info": {
+          "package_name": "com.example.danceconnectapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCmO7Phjlj5zUbqIqSyzwRbjlhG8NA5dyo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

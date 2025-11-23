@@ -114,6 +114,9 @@ fun LoginScreen(
     val currentPhrase = remember { welcomePhrases.random() }
 
     val alpha = remember { Animatable(0f) }
+
+    GoogleLoginButton(onClick = onGoogleSignIn) // Llama a la función sin parámetros
+
     LaunchedEffect(Unit) {
         alpha.animateTo(1f, animationSpec = tween(1000))
     }

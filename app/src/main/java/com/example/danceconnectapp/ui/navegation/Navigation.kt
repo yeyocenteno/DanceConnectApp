@@ -1,5 +1,6 @@
 package com.example.danceconnectapp.ui.navegation
 
+import android.content.Intent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -31,6 +32,7 @@ import com.example.danceconnectapp.ui.screens.DanceClass
 import com.example.danceconnectapp.ui.screens.PlaylistScreen
 import com.example.danceconnectapp.ui.screens.Post
 import com.example.danceconnectapp.ui.screens.UserProfile
+import com.example.danceconnectapp.viewmodel.LoginViewModel
 import com.example.danceconnectapp.viewmodel.PlaylistViewModel
 import com.example.danceconnectapp.viewmodel.ProfileViewModel
 import com.example.danceconnectapp.viewmodel.factory.LoginViewModelFactory
@@ -38,6 +40,13 @@ import com.example.danceconnectapp.viewmodel.factory.PlaylistViewModelFactory
 import com.example.danceconnectapp.viewmodel.factory.ProfileViewModelFactory
 import java.sql.Date
 import java.util.Calendar
+import android.net.Uri
+import android.util.Log
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import com.google.android.gms.auth.api.signin.GoogleSignIn
+import com.google.android.gms.auth.api.signin.GoogleSignInOptions
+import com.google.android.gms.common.api.ApiException
 
 // Datos de prueba
 private val dummyProfile = UserProfile(
@@ -82,6 +91,65 @@ fun AppNavigation() {
     val playlistFactory = remember { PlaylistViewModelFactory(playlistRepository) }
     val profileFactory = remember { ProfileViewModelFactory(profileRepository) } // 🔥 NUEVA FACTORY
 
+    // --- FUNCION PARA ABRIR SPOTIFY CON UN INTENT ---
+    val launchSpotify: (String) -> Unit = { playlistUri ->
+        try {
+            // Un URI de Spotify se ve como: "spotify:playlist:37i9dQZF1DXcBWIGoYBM5M"
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(playlistUri))
+            context.startActivity(intent)
+        } catch (e: Exception) {
+            // Manejar el caso donde Spotify no está instalado o hay un error
+            Log.e("SpotifyOpen", "Error al intentar abrir Spotify con URI: $playlistUri", e)
+            // Opcional: Fallback a un navegador web si el intent falla
+            try {
+                // Reemplazamos "spotify:" por la URL web de Spotify (asumiendo que el URI es del formato estándar)
+                val webUri = playlistUri.replace("spotify:", "https://open.spotify.com/")
+                val webIntent = Intent(Intent.ACTION_VIEW, Uri.parse(webUri))
+                context.startActivity(webIntent)
+            } catch (webE: Exception) {
+                Log.e("SpotifyOpen", "Fallo el fallback web: $webE")
+                // Aquí podrías mostrar un Toast al usuario
+            }
+        }
+    }
+
+    // Configuración de Google Sign-In (GSO)
+    // NOTA: Reemplaza "YOUR_WEB_CLIENT_ID" con el ID de cliente web de tu proyecto Firebase/Google Cloud
+    val gso = remember {
+        GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+            .requestIdToken("218260974204-47m3dfl4cusnfgq0d8sdnmk0a8fgerkn.apps.googleusercontent.com") // CRUCIAL para autenticar con el backend/Firebase
+            .requestEmail()
+            .build()
+    }
+
+    // Cliente de Google Sign-In
+    val googleSignInClient = remember { GoogleSignIn.getClient(context, gso) }
+
+    // Launcher para manejar el resultado de la Activity de Google
+    val googleSignInLauncher = rememberLauncherForActivityResult (
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val task = GoogleSignIn.getSignedInAccountFromIntent(result.data)
+        try {
+            // 1. Obtener la cuenta de Google
+            val account = task.getResult(ApiException::class.java)
+
+            // 2. Obtener el token (CRUCIAL para tu backend)
+            val idToken = account?.idToken
+
+            // 3. Llamar al ViewModel para enviar el token al backend
+            if (idToken != null) {
+                // Como estamos en AppNavigation, esto es más complejo.
+                // Lo ideal es tener el ViewModel accesible aquí o delegar el manejo a una función.
+                // Por ahora, solo registra el evento:
+                Log.d("GoogleAuth", "Token de Google recibido: $idToken")
+                // TODO: Pasar el token al LoginViewModel y luego navegar a 'home' si es exitoso.
+            }
+        } catch (e: ApiException) {
+            // Manejar errores de Sign-In (e.g., el usuario canceló)
+            Log.w("GoogleAuth", "Fallo el Sign-In de Google: código=${e.statusCode}", e)
+        }
+    }
 
     // Helper simple para crear una fecha futura para los ejemplos
     fun getFutureSqlDate(days: Int): Date {
@@ -131,9 +199,19 @@ fun AppNavigation() {
         }
 
         // 2. Login Screen
+        // AppNavigation.kt: dentro de composable("login")
+        // 2. Login Screen
         composable("login") {
+            // 1. Obtener el ViewModel
+            val loginViewModel: LoginViewModel = viewModel(factory = loginFactory)
+
             LoginScreen(
                 onGoogleSignIn = {
+                    // LLAMAR AL LAUNCHER AQUÍ
+                    val signInIntent = googleSignInClient.signInIntent
+                    googleSignInLauncher.launch(signInIntent)
+                },
+                onGuestSignIn = {
                     navController.navigate("home") {
                         popUpTo("login") { inclusive = true }
                     }
@@ -177,7 +255,8 @@ fun AppNavigation() {
                 isLoading = isLoading,
                 error = error,
                 onQueryChanged = playlistViewModel::onQueryChanged,
-                onBackClick = { navController.popBackStack() }
+                onBackClick = { navController.popBackStack() },
+                onPlaylistClicked = launchSpotify
             )
         }
 

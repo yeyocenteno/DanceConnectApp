@@ -2,6 +2,8 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android) // Kotlin Android plugin
 
+    // Add the Google services Gradle plugin
+    id("com.google.gms.google-services")
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
@@ -96,6 +98,14 @@ dependencies {
 
     implementation("androidx.navigation:navigation-compose:2.7.5")
 // O la versión más reciente
+    // Import the Firebase BoM
+    implementation(platform("com.google.firebase:firebase-bom:34.6.0"))
+    // TODO: Add the dependencies for Firebase products you want to use
+    // When using the BoM, don't specify versions in Firebase dependencies
+    implementation("com.google.firebase:firebase-analytics")
+
+
+    implementation("com.google.android.gms:play-services-auth:20.7.0") // O la versión más reciente
     implementation("com.google.accompanist:accompanist-navigation-animation:0.34.0")
 // Necesaria para animaciones más avanzadas si usas Accompanist
 // 1. Core DataStore API
