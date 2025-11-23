@@ -40,15 +40,18 @@ interface ApiService {
     @POST("classes")
     suspend fun saveClass(@Body newClass: DanceClass)
 
+    @POST("clases")
+    suspend fun createClass(@Body classData: DanceClass): Response<DanceClass>
+
     // Borrar una clase
     @DELETE("classes/{id}")
     suspend fun deleteClass(@Path("id") id: String)
 
     // --- PROFILE ---
-    @GET("users/me")
+    @GET("usuarios/me")
     suspend fun getProfile(): UserProfile
 
-    @PUT("users/me")
+    @PUT("usuarios/me")
     suspend fun updateProfile(@Body profile: UserProfile)
 
     // --- SPOTIFY SEARCH ---

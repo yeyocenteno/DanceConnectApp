@@ -36,6 +36,8 @@ class AuthRepository(
                     // 4. Guardar token y datos del usuario en local (UserPrefs)
                     prefs.saveAuthToken(loginData.accessToken)
                     prefs.saveUserId(loginData.userId)
+                    prefs.saveUserEmail(loginData.email)
+
 
                     Log.d("AuthRepository", "Login exitoso para: ${loginData.email}")
 

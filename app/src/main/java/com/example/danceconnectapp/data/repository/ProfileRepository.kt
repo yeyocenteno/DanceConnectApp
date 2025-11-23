@@ -27,4 +27,14 @@ class ProfileRepository(
             Result.failure(e)
         }
     }
+
+    // 🔥 NUEVA FUNCIÓN: Cerrar Sesión
+    suspend fun logout(): Result<Unit> {
+        return try {
+            prefs.clearAuthData() // <--- Llama a DataStore para borrar el token
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
 }

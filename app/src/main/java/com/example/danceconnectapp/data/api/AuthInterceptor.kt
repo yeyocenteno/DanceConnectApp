@@ -1,5 +1,6 @@
 package com.example.danceconnectapp.data.api
 
+import android.util.Log
 import com.example.danceconnectapp.data.local.UserPrefs
 import okhttp3.Interceptor
 import okhttp3.Response
@@ -14,7 +15,13 @@ class AuthInterceptor(
 
         // 2. Obtenemos el token de forma SINCRÓNICA
         // (Usamos el método getTokenSync que creamos para evitar problemas con corrutinas aquí)
-        val token = userPrefs.getTokenSync()
+        var token = userPrefs.getTokenSync()
+
+        // 🔥 CORRECCIÓN: Eliminar comillas dobles si se guardaron por error
+        token = token.replace("\"", "").trim()
+
+        // 🔥 LOG CRUCIAL DE DEPURACIÓN 🔥
+        Log.d("AuthInterceptor", "Token a enviar: $token")
 
         // 3. Construimos la nueva petición
         val newRequest = if (token.isNotEmpty()) {

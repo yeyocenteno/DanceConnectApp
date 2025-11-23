@@ -22,5 +22,5 @@ data class LoginResponse(
     val email: String,
 
     @SerializedName("name")
-    val name: String? = null // Opcional, por si el backend también manda el nombre
+    val name: String? // Opcional, por si el backend también manda el nombre
 )

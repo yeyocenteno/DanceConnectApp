@@ -63,7 +63,8 @@ enum class ClassCreationStep {
 fun ProfileScreen(
     // 🔥 Ahora acepta el ViewModel inyectado desde AppNavigation 🔥
     viewModel: ProfileViewModel,
-    onEditProfileClick: () -> Unit
+    onEditProfileClick: () -> Unit,
+    onLogoutSuccess: () -> Unit // <--- Añade esto
 ) {
     // 1. Observar el estado del ViewModel
     // Usamos '=' porque el ViewModel expone directamente el valor mutableStateOf
@@ -101,7 +102,15 @@ fun ProfileScreen(
                 }
                 profile != null -> {
                     // Si el perfil se cargó, mostramos el contenido diseñado
-                    ProfileContent(profile = profile, onEditProfileClick = onEditProfileClick)
+                    ProfileContent(
+                        profile = profile,
+                        onEditProfileClick = onEditProfileClick,
+                        onLogoutClick = {
+                            // Aquí llamamos a la función de logout del ViewModel,
+                            // pasando el callback de navegación
+                            viewModel.logout(onSuccess = onLogoutSuccess)
+                        }
+                    )
                 }
                 else -> {
                     // Caso por defecto (ej. no se encuentra el perfil)
@@ -120,7 +129,8 @@ fun ProfileScreen(
 @Composable
 fun ProfileContent(
     profile: UserProfile, // Recibe el objeto cargado
-    onEditProfileClick: () -> Unit
+    onEditProfileClick: () -> Unit,
+    onLogoutClick: () -> Unit
 ) {
     // Estado para el menú desplegable del nombre
     var showUserMenu by remember { mutableStateOf(false) }
@@ -239,6 +249,7 @@ fun ProfileContent(
                 StatColumn(count = profile.followerCount, label = "Seguidores")
                 StatColumn(count = profile.followingCount, label = "Seguidos")
             }
+
         }
 
         // 3. BIO Y ESTILOS

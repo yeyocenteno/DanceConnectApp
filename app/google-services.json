@@ -12,7 +12,20 @@
           "package_name": "com.example.danceconnectapp"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "218260974204-47m3dfl4cusnfgq0d8sdnmk0a8fgerkn.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.danceconnectapp",
+            "certificate_hash": "0f44d60a0c61e109794f6525c91d4dcc2c42eca0"
+          }
+        },
+        {
+          "client_id": "218260974204-gbpikgf59e0se9a7v606cukt0qj8sq28.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyCmO7Phjlj5zUbqIqSyzwRbjlhG8NA5dyo"
@@ -20,7 +33,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "218260974204-gbpikgf59e0se9a7v606cukt0qj8sq28.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

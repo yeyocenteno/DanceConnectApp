@@ -47,4 +47,19 @@ class ProfileViewModel(
             loading = false
         }
     }
+
+    // 🔥 NUEVA FUNCIÓN: Cerrar Sesión
+    fun logout(onSuccess: () -> Unit) {
+        viewModelScope.launch {
+            loading = true
+            error = null
+            profileRepo.logout().onSuccess {
+                // Si el logout fue exitoso (el token se borró localmente)
+                onSuccess() // <--- Llama al callback para la navegación
+            }.onFailure {
+                error = it.message ?: "Error desconocido al cerrar sesión."
+            }
+            loading = false
+        }
+    }
 }

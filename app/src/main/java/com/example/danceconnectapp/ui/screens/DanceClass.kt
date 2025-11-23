@@ -65,7 +65,7 @@ data class DanceClass(
     val title: String,
     val style: String,
     val difficulty: String,
-    val date: Date,
+    val date: String,
     val imageUrl: String,
     val instructorName: String = "Instructor Desconocido",
     val description: String = "Aprende los mejores pasos en esta clase intensiva diseñada para mejorar tu técnica y ritmo.",
@@ -632,9 +632,7 @@ fun HomeScreenPreview() {
     }
 
     val sampleClasses = listOf(
-        DanceClass("fbedf","Hip-Hop Power", "Hip-Hop", "Intermedio",date = getFutureSqlDate(7), "https://picsum.photos/300/300", spotifyPlaylistUrl = "https://open.spotify.com/playlist/37i9dQZF1DX0XUsuxWHRQd"),
-        DanceClass("fbfbf","Salsa Rápida", "Salsa", "Principiante",date = getFutureSqlDate(3), "https://picsum.photos/300/400"),
-        DanceClass("fbfbh","Tap Avanzado", "Tap", "Avanzado",date = getFutureSqlDate(7), "https://picsum.photos/400/300"),
+        DanceClass("fbedf","Hip-Hop Power", "Hip-Hop", "Intermedio", "2023-11-15", "https://picsum.photos/300/300", spotifyPlaylistUrl = "https://open.spotify.com/playlist/37i9dQZF1DX0XUsuxWHRQd"),
         )
 
     HomeScreen(
