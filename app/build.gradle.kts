@@ -86,9 +86,15 @@ dependencies {
 // Kotlin Coroutines
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
 
-// Coil para imágenes en Compose
+    // Coil para imágenes en Compose
     implementation("io.coil-kt:coil-compose:2.4.0")
-
+    implementation("androidx.compose.material3:material3-window-size-class")
+// Necesitas la dependencia de Material para el Pull-to-Refresh
+    implementation("androidx.compose.material:material-icons-extended") // ya la tienes
+    implementation("androidx.compose.material:material-ripple") // ya la tienes
+// 🔥 Necesitas esta dependencia para el Pull-to-Refresh:
+    implementation("androidx.compose.material:material:1.5.4") // o la versión más reciente que uses.
+// A veces, la versión de Material3 no incluye Pull-to-Refresh, por lo que usamos la versión de Material (legacy) para el componente.
 // Navigation Compose
     implementation("androidx.navigation:navigation-compose:2.7.0")
 
@@ -107,6 +113,20 @@ dependencies {
     implementation("androidx.credentials:credentials-play-services-auth:1.2.0")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.1.0")
 
+
+    // uCrop - Librería para recorte de imágenes
+    implementation("com.github.yalantis:ucrop:2.2.8")
+
+    // Si estás usando Coil o Glide, asegúrate de que tengan una dependencia de runtime.
+    // Coil ya la tiene normalmente, pero si tienes problemas, podrías necesitar una explícita
+    // implementation("io.coil-kt:coil-compose:2.X.X") // Usa tu versión actual de Coil
+
+    // Para manejar archivos y permisos (si no las tienes ya)
+    implementation("androidx.core:core-ktx:1.12.0")
+    implementation("androidx.activity:activity-ktx:1.8.2") // Para registerForActivityResult
+
+    // Si necesitas usar un proveedor de archivos para uCrop (muy recomendado)
+    // implementation "androidx.legacy:legacy-support-v4:1.0.0" // Podría ser necesaria para FileProvider
 
     implementation("com.google.android.gms:play-services-auth:20.7.0") // O la versión más reciente
     implementation("com.google.accompanist:accompanist-navigation-animation:0.34.0")

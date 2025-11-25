@@ -33,6 +33,17 @@ import com.example.danceconnectapp.viewmodel.ProfileViewModel
 // Si están en data.model, reemplaza la definición con el import.
 // Se mantienen aquí como en el código del usuario para ser autocontenido:
 // =================================================================
+// Asumiendo que esta es la estructura que devuelve el backend en /classes/me
+data class ClassPost(
+    val id: String, // Usar String ya que el backend usa UUIDs
+    val title: String,
+    val style: String,
+    val imageUrl: String, // La imagen de previsualización para el grid
+    //val publisherId: String // ID del usuario que la publicó
+    // Otros campos como difficulty, date, etc., pueden omitirse aquí si solo
+    // se necesita el ID y la URL para la cuadrícula del perfil.
+)
+
 data class UserProfile(
     val username: String,
     val bio: String,
@@ -41,12 +52,8 @@ data class UserProfile(
     val followingCount: Int,
     val postCount: Int,
     val favoriteStyles: List<String>,
-    val posts: List<Post>
-)
-
-data class Post(
-    val id: Int,
-    val imageUrl: String
+    // 💡 IMPORTANTE: Ahora 'posts' debe ser una lista de ClassPost
+    val posts: List<ClassPost>
 )
 
 enum class ClassCreationStep {
@@ -61,13 +68,12 @@ enum class ClassCreationStep {
 // =================================================================
 @Composable
 fun ProfileScreen(
-    // 🔥 Ahora acepta el ViewModel inyectado desde AppNavigation 🔥
     viewModel: ProfileViewModel,
     onEditProfileClick: () -> Unit,
-    onLogoutSuccess: () -> Unit // <--- Añade esto
+    onLogoutSuccess: () -> Unit,
+    onNavigateToFavorites: () -> Unit
 ) {
     // 1. Observar el estado del ViewModel
-    // Usamos '=' porque el ViewModel expone directamente el valor mutableStateOf
     val profile = viewModel.profile
     val loading = viewModel.loading
     val error = viewModel.error
@@ -106,10 +112,10 @@ fun ProfileScreen(
                         profile = profile,
                         onEditProfileClick = onEditProfileClick,
                         onLogoutClick = {
-                            // Aquí llamamos a la función de logout del ViewModel,
-                            // pasando el callback de navegación
                             viewModel.logout(onSuccess = onLogoutSuccess)
-                        }
+                        },
+                        // ⭐️ PASAR EL NUEVO CALLBACK
+                        onNavigateToFavorites = onNavigateToFavorites
                     )
                 }
                 else -> {
@@ -130,7 +136,8 @@ fun ProfileScreen(
 fun ProfileContent(
     profile: UserProfile, // Recibe el objeto cargado
     onEditProfileClick: () -> Unit,
-    onLogoutClick: () -> Unit
+    onLogoutClick: () -> Unit,
+    onNavigateToFavorites: () -> Unit
 ) {
     // Estado para el menú desplegable del nombre
     var showUserMenu by remember { mutableStateOf(false) }
@@ -185,7 +192,10 @@ fun ProfileContent(
                 DropdownMenuItem(
                     text = { Text("Clases Favoritas") },
                     leadingIcon = { Icon(Icons.Default.Favorite, contentDescription = null) },
-                    onClick = { showUserMenu = false /* TODO */ }
+                    onClick = {
+                        showUserMenu = false
+                        onNavigateToFavorites()
+                    }
                 )
             }
         }
@@ -273,9 +283,9 @@ fun ProfileContent(
 
         // 4. FEED
         if (profile.posts.isEmpty()) {
-            EmptyProfileMessage()
+            EmptyClassesMessage()
         } else {
-            UserFeedGrid(posts = profile.posts)
+            UserClassesGrid(classes = profile.posts)
         }
     }
 }
@@ -303,9 +313,11 @@ fun StatColumn(count: Int, label: String) {
         )
     }
 }
-
+// =================================================================
+// 4. COMPONENTES AUXILIARES
+// =================================================================
 @Composable
-fun UserFeedGrid(posts: List<Post>) {
+fun UserClassesGrid(classes: List<ClassPost>) {
     LazyVerticalGrid(
         columns = GridCells.Fixed(3),
         modifier = Modifier.fillMaxSize(),
@@ -313,13 +325,14 @@ fun UserFeedGrid(posts: List<Post>) {
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        items(posts) { post ->
+        // 🔥 CORRECCIÓN 3: Renombrar 'post' a 'clase' o 'classPost' para claridad
+        items(classes) { clase ->
             Image(
-                painter = rememberAsyncImagePainter(post.imageUrl),
-                contentDescription = "Publicación ${post.id}",
+                painter = rememberAsyncImagePainter(clase.imageUrl), // Usa 'clase.imageUrl'
+                contentDescription = "Clase Publicada ${clase.id}", // Usa 'clase.id'
                 modifier = Modifier
                     .aspectRatio(1f)
-                    .clickable { /* Ver detalle del post */ }
+                    .clickable { /* Ver detalle de la clase */ }
                     .background(Color.LightGray),
                 contentScale = ContentScale.Crop
             )
@@ -327,8 +340,12 @@ fun UserFeedGrid(posts: List<Post>) {
     }
 }
 
+// =================================================================
+// 4. COMPONENTES AUXILIARES
+// =================================================================
+
 @Composable
-fun EmptyProfileMessage() {
+fun EmptyClassesMessage() {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -337,14 +354,14 @@ fun EmptyProfileMessage() {
         verticalArrangement = Arrangement.Top
     ) {
         Text(
-            text = "¡Aún no hay publicaciones!",
+            text = "¡Aún no hay Clases publicadas!", // <-- Texto actualizado
             fontSize = 20.sp,
             fontWeight = FontWeight.Bold,
             color = Color.Gray
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "Comparte tu primer video de baile.",
+            text = "Crea tu primera clase y haz que el mundo baile.", // <-- Texto actualizado
             fontSize = 14.sp,
             color = Color.LightGray
         )

@@ -54,6 +54,10 @@ interface ApiService {
     @PUT("usuarios/me")
     suspend fun updateProfile(@Body profile: UserProfile)
 
+    // 🔥 NUEVO: Obtener las clases publicadas por el usuario logueado
+    @GET("classes/me")
+    suspend fun getMyClasses(): List<DanceClass> // <-- Usamos DanceClass
+
     // --- SPOTIFY SEARCH ---
     // Nota: Asegúrate de crear una data class 'PlaylistSearchResponse' en tus modelos
     // para no tener errores aquí. Por ahora lo dejo comentado si no existe.

@@ -3,6 +3,7 @@ package com.example.danceconnectapp.data.repository
 import com.example.danceconnectapp.data.local.UserPrefs
 import com.example.danceconnectapp.data.remote.ApiService
 import com.example.danceconnectapp.data.remote.RetrofitClient
+import com.example.danceconnectapp.ui.screens.DanceClass
 import com.example.danceconnectapp.ui.screens.UserProfile
 
 class ProfileRepository(
@@ -11,7 +12,9 @@ class ProfileRepository(
     private val api = RetrofitClient.api
 
 
-    suspend fun getProfile(): Result<UserProfile> {
+    // 1. 🔥 FUNCIÓN PARA OBTENER SÓLO LA INFO BÁSICA DEL PERFIL
+    // (Llama a /usuarios/me)
+    suspend fun getBaseProfile(): Result<UserProfile> {
         return try {
             Result.success(api.getProfile())
         } catch (e: Exception) {
@@ -19,6 +22,16 @@ class ProfileRepository(
         }
     }
 
+    // 2. 🔥 FUNCIÓN PARA OBTENER LAS CLASES PUBLICADAS
+    // (Llama a /classes/me)
+    suspend fun getPublishedClasses(): Result<List<DanceClass>> {
+        return try {
+            // Nota: Aquí estamos llamando directamente al nuevo método en ApiService
+            Result.success(api.getMyClasses())
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
     suspend fun updateProfile(profile: UserProfile): Result<Unit> {
         return try {
             api.updateProfile(profile)

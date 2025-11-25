@@ -9,6 +9,11 @@ class ClassRepository(
     private val prefs: UserPrefs // Aunque no se use directamente aquí, se mantiene por el patrón
 ) {
     private val api = RetrofitClient.api
+    // 🔥 INSTANCIA DE FIREBASE STORAGE
+    //private val storage = FirebaseStorage.getInstance()
+    // Define el placeholder si no hay imagen
+    private val IMAGE_PLACEHOLDER = "https://via.placeholder.com/600x400.png?text=DanceConnect" // Usar tu placeholder real
+
 
     // 🔥 NUEVA FUNCIÓN: Obtener una clase por ID (Necesaria para ClassViewModel)
     suspend fun getClass(id: String): Result<DanceClass> {

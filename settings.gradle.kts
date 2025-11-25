@@ -16,6 +16,8 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // 🔥 AÑADE JITPACK AQUÍ para dependencias como uCrop
+        maven("https://jitpack.io")
     }
 }
 
