@@ -22,6 +22,8 @@ class UserPrefs(private val context: Context) {
         private val KEY_AUTH_TOKEN = stringPreferencesKey("auth_token")
         private val KEY_USER_ID = stringPreferencesKey("user_id")
         private val KEY_USER_EMAIL = stringPreferencesKey("user_email")
+        private val KEY_USERNAME = stringPreferencesKey("user_username")
+        private val KEY_PROFILE_PIC_URL = stringPreferencesKey("user_profile_pic_url")
     }
 
     // ----------------------------------------------------------------
@@ -47,6 +49,18 @@ class UserPrefs(private val context: Context) {
         }
     }
 
+    // 🔥 FUNCIONES DE GUARDADO NUEVAS
+    suspend fun saveUsername(username: String) {
+        context.dataStore.edit { preferences ->
+            preferences[KEY_USERNAME] = username
+        }
+    }
+
+    suspend fun saveProfilePictureUrl(url: String) {
+        context.dataStore.edit { preferences ->
+            preferences[KEY_PROFILE_PIC_URL] = url
+        }
+    }
     /**
      * Borra todos los datos (útil para Cerrar Sesión / Logout)
      */
@@ -86,6 +100,23 @@ class UserPrefs(private val context: Context) {
     suspend fun getUserId(): String {
         val preferences = context.dataStore.data.first()
         return preferences[KEY_USER_ID] ?: ""
+    }
+
+    // 🔥 FUNCIONES DE LECTURA NUEVAS
+    /**
+     * Obtiene el username del usuario una sola vez.
+     */
+    suspend fun getUsername(): String? {
+        val preferences = context.dataStore.data.first()
+        return preferences[KEY_USERNAME]
+    }
+
+    /**
+     * Obtiene la URL de la foto de perfil una sola vez.
+     */
+    suspend fun getProfilePictureUrl(): String? {
+        val preferences = context.dataStore.data.first()
+        return preferences[KEY_PROFILE_PIC_URL]
     }
 
     fun getTokenSync(): String {

@@ -8,13 +8,19 @@ import androidx.lifecycle.viewModelScope
 import com.example.danceconnectapp.data.repository.ProfileRepository
 import com.example.danceconnectapp.ui.screens.ClassPost
 import com.example.danceconnectapp.ui.screens.UserProfile
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlin.String
 
 class ProfileViewModel(
-    private val profileRepo: ProfileRepository
+    private val profileRepository: ProfileRepository
 ) : ViewModel() {
 
+    // --- StateFlow para el perfil base ---
+    private val _user = MutableStateFlow<UserProfile?>(null)
+    val user = _user.asStateFlow()
+
+    // --- Estados generales ---
     var profile by mutableStateOf<UserProfile?>(null)
         private set
 
@@ -24,73 +30,130 @@ class ProfileViewModel(
     var error by mutableStateOf<String?>(null)
         private set
 
-    // 🔥 MODIFICACIÓN CLAVE: Ahora cargamos Perfil + Clases
-    // 🔥 MODIFICACIÓN CLAVE: Mapear DanceClass a ClassPost antes de la asignación
-    fun loadProfile() {
+
+    // 🔥 Cargar perfil (propio o de otro usuario)
+    fun loadProfile(userId: String? = null) {
         viewModelScope.launch {
             loading = true
             error = null
 
-            val profileResult = profileRepo.getBaseProfile()
-            val classesResult = profileRepo.getPublishedClasses()
+            val profileResult = profileRepository.getProfileById(userId)
+            val classesResult = if (userId == null)
+                profileRepository.getPublishedClasses()
+            else
+                Result.success(emptyList()) // Si es otro usuario
 
-            profileResult.onSuccess { baseProfile ->
-                classesResult.onSuccess { publishedClasses ->
+            profileResult.onSuccess { userProfile ->
 
-                    // 1. 🔥 Mapear de List<DanceClass> a List<ClassPost>
-                    val mappedPosts = publishedClasses.map { danceClass ->
-                        ClassPost(
-                            id = danceClass.id, // Asume que tienen el mismo campo
-                            title = danceClass.title,
-                            style = danceClass.style,
-                            imageUrl = danceClass.imageUrl, // Asume que tienen el mismo campo
-                            //publisherId = danceClass.
-                        // Mapea cualquier otro campo que ClassPost espere
+                val rawClasses = classesResult.getOrDefault(emptyList())
 
+                // Filtrar clases sin ID
+                val validClasses = rawClasses.filter { !it.id.isNullOrEmpty() }
 
-                        )
-                    }
-
-                    // 2. Asignar el resultado mapeado
-                    profile = baseProfile.copy(
-                        posts = mappedPosts, // <-- Aquí se usa la lista mapeada
-                        postCount = mappedPosts.size
+                // Mapear a ClassPost
+                val mappedPosts = validClasses.map {
+                    ClassPost(
+                        id = it.id!!,
+                        title = it.title,
+                        style = it.style,
+                        imageUrl = it.imageUrl
                     )
-                }.onFailure {
-                    error = it.message ?: "Error al cargar las clases publicadas."
                 }
-            }.onFailure {
-                error = it.message ?: "Error al cargar la información del perfil."
-            }
 
-            loading = false
-        }
-    }
+                val finalProfile = userProfile.copy(
+                    posts = mappedPosts,
+                    postCount = mappedPosts.size,
+                    isOwnProfile = if (userId == null) true else userProfile.isOwnProfile
+                )
 
-    fun updateProfile(newProfile: UserProfile, onComplete: (() -> Unit)? = null) {
-        viewModelScope.launch {
-            loading = true
-            profileRepo.updateProfile(newProfile).onSuccess {
-                profile = newProfile
-                onComplete?.invoke()
+                profile = finalProfile
+
             }.onFailure {
                 error = it.message
             }
+
             loading = false
         }
     }
 
-    // 🔥 NUEVA FUNCIÓN: Cerrar Sesión
+
+    // 🔥 Cargar SOLO la info base del perfil (usado en Home o Header)
+    fun loadUserProfile() {
+        viewModelScope.launch {
+            profileRepository.getBaseProfile()
+                .onSuccess { profile ->
+                    _user.value = profile
+                }
+                .onFailure { e ->
+                    error = "Error al cargar perfil: ${e.message}"
+                }
+        }
+    }
+
+
+    // 🔥 Seguir / dejar de seguir usuario
+    fun toggleFollow() {
+        val currentProfile = profile ?: return
+
+        if (currentProfile.isOwnProfile) return
+
+        viewModelScope.launch {
+            val isFollowing = currentProfile.isFollowing
+            val targetId = currentProfile.id
+
+            // Optimistic update
+            profile = currentProfile.copy(
+                isFollowing = !isFollowing,
+                followerCount = if (isFollowing)
+                    currentProfile.followerCount - 1
+                else
+                    currentProfile.followerCount + 1
+            )
+
+            val result = if (isFollowing)
+                profileRepository.unfollowUser(targetId)
+            else
+                profileRepository.followUser(targetId)
+
+            result.onFailure {
+                profile = currentProfile // revertir
+                error = "Error al conectar con el servidor"
+            }
+        }
+    }
+
+
+    // 🔥 Actualizar perfil
+    fun updateProfile(newProfile: UserProfile, onComplete: (() -> Unit)? = null) {
+        viewModelScope.launch {
+            loading = true
+
+            profileRepository.updateProfile(newProfile)
+                .onSuccess {
+                    profile = newProfile
+                    onComplete?.invoke()
+                }
+                .onFailure {
+                    error = it.message
+                }
+
+            loading = false
+        }
+    }
+
+
+    // 🔥 Cerrar sesión
     fun logout(onSuccess: () -> Unit) {
         viewModelScope.launch {
             loading = true
             error = null
-            profileRepo.logout().onSuccess {
-                // Si el logout fue exitoso (el token se borró localmente)
-                onSuccess() // <--- Llama al callback para la navegación
-            }.onFailure {
-                error = it.message ?: "Error desconocido al cerrar sesión."
-            }
+
+            profileRepository.logout()
+                .onSuccess { onSuccess() }
+                .onFailure { e ->
+                    error = e.message ?: "Error desconocido al cerrar sesión."
+                }
+
             loading = false
         }
     }

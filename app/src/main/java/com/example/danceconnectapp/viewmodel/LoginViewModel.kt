@@ -18,15 +18,16 @@ class LoginViewModel(
     var error by mutableStateOf<String?>(null)
         private set
 
-    fun loginWithGoogle(idToken: String, onSuccess: (() -> Unit)? = null) {
+    fun loginWithGoogle(idToken: String, onSuccess: ((isNewUser: Boolean) -> Unit)? = null) {
         viewModelScope.launch {
             loading = true
             error = null
-            val result = authRepo.loginWithGoogle(idToken)
-            result.onSuccess {
-                onSuccess?.invoke()
-            }.onFailure {
-                error = it.message
+            val result = authRepo.loginWithGoogle(idToken) // Llama a la función actualizada
+
+            if (result.isSuccess) {
+                onSuccess?.invoke(result.isNewUser) // 🔥 Llama al callback con el estado
+            } else {
+                error = result.error
             }
             loading = false
         }

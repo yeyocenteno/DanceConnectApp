@@ -5,8 +5,16 @@ import com.example.danceconnectapp.data.remote.RetrofitClient
 import com.example.danceconnectapp.data.local.UserPrefs
 import com.example.danceconnectapp.data.model.GoogleLoginRequest
 import com.example.danceconnectapp.data.model.LoginResponse
+import com.example.danceconnectapp.data.remote.ApiService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+
+// 🔥 NUEVO: Clase de resultado para el ViewModel
+data class LoginResult(
+    val isSuccess: Boolean,
+    val isNewUser: Boolean = false,
+    val error: String? = null
+)
 
 class AuthRepository(
     private val prefs: UserPrefs
@@ -19,43 +27,60 @@ class AuthRepository(
      * Realiza el login con Google enviando el ID Token al backend.
      * Si es exitoso, guarda el token de sesión localmente.
      */
-    suspend fun loginWithGoogle(idToken: String): Result<Unit> {
-        // Ejecutamos en el contexto IO para no bloquear el hilo principal (aunque Retrofit ya lo hace, es buena práctica ser explícito)
+    suspend fun loginWithGoogle(idToken: String): LoginResult {
         return withContext(Dispatchers.IO) {
             try {
-                // 1. Crear el objeto de solicitud
                 val request = GoogleLoginRequest(idToken = idToken)
-
-                // 2. Llamar a la API
                 val response = api.loginWithGoogle(request)
 
-                // 3. Verificar si la respuesta fue exitosa (HTTP 200-299)
                 if (response.isSuccessful && response.body() != null) {
                     val loginData = response.body()!!
 
-                    // 4. Guardar token y datos del usuario en local (UserPrefs)
                     prefs.saveAuthToken(loginData.accessToken)
                     prefs.saveUserId(loginData.userId)
                     prefs.saveUserEmail(loginData.email)
 
 
-                    Log.d("AuthRepository", "Login exitoso para: ${loginData.email}")
+                    loginData.name?.let { prefs.saveUsername(it) }
+                    //loginData.?.let { prefs.saveProfilePictureUrl(it) }
 
-                    // Retornamos éxito (Unit porque no necesitamos devolver datos a la UI, solo confirmar que pasó)
-                    Result.success(Unit)
+                    Log.d("AuthRepository", "Login exitoso para: ${loginData.email}. Nuevo usuario: ${loginData.isNewUser}")
+
+                    // 🔥 Retornar el estado del login y si es un usuario nuevo
+                    LoginResult(isSuccess = true, isNewUser = loginData.isNewUser)
                 } else {
-                    // Manejo de errores del servidor (ej. 401, 500)
                     val errorMsg = response.errorBody()?.string() ?: "Error desconocido del servidor"
                     Log.e("AuthRepository", "Error en login: $errorMsg")
-                    Result.failure(Exception("Error en login: ${response.code()}"))
+                    LoginResult(isSuccess = false, error = "Error en login: ${response.code()}")
                 }
             } catch (e: Exception) {
-                // Manejo de errores de red (sin internet, timeout, etc.)
                 Log.e("AuthRepository", "Excepción de red: ${e.message}")
-                Result.failure(e)
+                LoginResult(isSuccess = false, error = e.message)
             }
         }
     }
+
+    suspend fun completeInitialSetup(username: String, favoriteStyles: List<String>): Boolean {
+        return withContext(Dispatchers.IO) {
+            try {
+                val request = ApiService.InitialSetupRequest(username, favoriteStyles)
+                val response = api.completeInitialSetup(request)
+
+                if (response.isSuccessful) {
+                    Log.d("AuthRepository", "Configuración inicial guardada para $username.")
+                    return@withContext true
+                } else {
+                    val errorMsg = response.errorBody()?.string() ?: "Error desconocido al guardar configuración."
+                    Log.e("AuthRepository", "Error al guardar setup: $errorMsg")
+                    return@withContext false
+                }
+            } catch (e: Exception) {
+                Log.e("AuthRepository", "Excepción de red al guardar setup: ${e.message}")
+                return@withContext false
+            }
+        }
+    }
+
 
     /**
      * Cierra la sesión borrando los datos locales.
@@ -66,6 +91,8 @@ class AuthRepository(
             // Opcional: Llamar a un endpoint de logout en el backend si existe
         }
     }
+
+
 
     /**
      * Verifica si hay un token guardado.

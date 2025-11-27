@@ -1,9 +1,9 @@
 package com.example.danceconnectapp.data.repository
 
 import com.example.danceconnectapp.data.local.UserPrefs
+import com.example.danceconnectapp.data.model.DanceClass
 import com.example.danceconnectapp.data.remote.ApiService
 import com.example.danceconnectapp.data.remote.RetrofitClient
-import com.example.danceconnectapp.ui.screens.DanceClass
 
 class ClassRepository(
     private val prefs: UserPrefs // Aunque no se use directamente aquí, se mantiene por el patrón

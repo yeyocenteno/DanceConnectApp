@@ -27,6 +27,8 @@ import com.example.danceconnectapp.ui.theme.PrimaryIconColor
 import com.example.danceconnectapp.ui.theme.SecondaryTextColor
 import com.example.danceconnectapp.ui.theme.UnreadNotificationBackground
 import com.example.danceconnectapp.ui.theme.DividerColor
+import com.example.danceconnectapp.ui.theme.ElegantBrown
+import com.example.danceconnectapp.ui.theme.WhiteCard
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit

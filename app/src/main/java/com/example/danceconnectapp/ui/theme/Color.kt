@@ -13,3 +13,7 @@ val PrimaryIconColor = Color(0xFF757575) // Gris oscuro para iconos
 val SecondaryTextColor = Color(0xFF9E9E9E) // Gris medio para texto secundario
 val UnreadNotificationBackground = Color(0xFFFFF8E1) // Un color crema muy suave para no leídas
 val DividerColor = Color(0xFFE0E0E0) // Separadores más suaves
+
+val AlmostBlack = Color(0xD3000000)
+
+val SpotifyGreen = Color(0xFF1DB954)

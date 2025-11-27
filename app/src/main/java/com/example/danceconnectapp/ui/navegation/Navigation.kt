@@ -45,7 +45,10 @@ import android.util.Log
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.navigation.NavController
 import com.google.android.gms.auth.api.signin.GoogleSignIn
@@ -55,6 +58,20 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import com.example.danceconnectapp.data.model.GoogleLoginRequest
 import com.example.danceconnectapp.data.remote.ApiService
+import com.example.danceconnectapp.data.repository.FavoritesRepository
+import com.example.danceconnectapp.ui.screens.FavoritesScreen
+import com.example.danceconnectapp.ui.screens.InitialSetupScreen
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue // Importa la extensión que define 'by'
+import androidx.compose.runtime.setValue // Necesaria para la variable 'var'
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
+import com.example.danceconnectapp.data.model.DanceClass
+import com.example.danceconnectapp.ui.screens.ClassDetailContent
+import com.example.danceconnectapp.ui.screens.PublicProfileScreen
+import com.example.danceconnectapp.ui.screens.classdetail.ClassDetailViewModel
+import com.example.danceconnectapp.ui.screens.classdetail.ClassDetailViewModelFactory
 
 
 fun handleGoogleSignInSuccess(
@@ -99,7 +116,6 @@ fun handleGoogleSignInSuccess(
 fun AppNavigation() {
     val navController = rememberNavController()
     val context = LocalContext.current
-
     val scope = rememberCoroutineScope ()
 
     // --- SETUP DE DEPENDENCIAS (Repositories y Factories) ---
@@ -112,16 +128,20 @@ fun AppNavigation() {
     val authRepository = remember { AuthRepository(prefs) }
     val playlistRepository = remember { PlaylistRepository(prefs) }
     val profileRepository = remember { ProfileRepository(prefs) }
-    // 🔥 INSTANCIA DEL REPOSITORIO DE CLASES
     val classRepository = remember { ClassRepository(prefs) }
+    val favoritesRepository = remember { FavoritesRepository() }
 
     // 3. Factories
     val loginFactory = remember { LoginViewModelFactory(authRepository) }
     val playlistFactory = remember { PlaylistViewModelFactory(playlistRepository) }
     val profileFactory = remember { ProfileViewModelFactory(profileRepository) }
-    // 🔥 INSTANCIA DE LA FACTORY DE HOME
-    val homeFactory = remember { HomeViewModelFactory(classRepository) }
-
+    val homeFactory = remember {
+        HomeViewModelFactory(
+            classRepository,
+            profileRepository,
+            favoritesRepository // <-- PASAR FavoritesRepository
+        )
+    }
     // 4. Configuración de Google Sign-In (GSO)
     val gso = remember {
         GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
@@ -130,7 +150,24 @@ fun AppNavigation() {
             .build()
     }
 
+    val profileViewModel: ProfileViewModel = viewModel(factory = profileFactory)
+    val user by profileViewModel.user.collectAsState()
+
+
     val googleSignInClient = remember { GoogleSignIn.getClient(context, gso) }
+
+    // ⭐️ ESTADO COMPARTIDO DE FAVORITOS
+    // Se guarda en el nivel superior para que Home pueda leer/escribir y Favorites pueda leer.
+    var favoriteClassIds by remember { mutableStateOf(setOf<String>()) }
+
+    // ⭐️ FUNCIÓN PARA MANEJAR FAVORITOS (Pasada a HomeScreen)
+    val toggleFavorite: (String) -> Unit = { classId ->
+        favoriteClassIds = if (favoriteClassIds.contains(classId)) {
+            favoriteClassIds - classId // Quitar
+        } else {
+            favoriteClassIds + classId // Añadir
+        }
+    }
 
     // --- FUNCION PARA ABRIR SPOTIFY CON UN INTENT ---
     val launchSpotify: (String) -> Unit = { playlistUri ->
@@ -171,14 +208,28 @@ fun AppNavigation() {
                     val idToken = account?.idToken
 
                     if (idToken != null) {
-                        handleGoogleSignInSuccess(idToken, apiService, prefs, scope, navController, context)
+                        // 🔥 CAMBIO CLAVE: Usar el ViewModel en lugar de la función suelta
+                        loginViewModel.loginWithGoogle(
+                            idToken = idToken,
+                            onSuccess = { isNewUser ->
+                                if (isNewUser) {
+                                    // 💡 Si es un usuario nuevo, vamos a la configuración inicial
+                                    navController.navigate("initial_setup") {
+                                        popUpTo("login") { inclusive = true }
+                                    }
+                                } else {
+                                    // 💡 Si es un usuario existente, vamos a casa
+                                    navController.navigate("home") {
+                                        popUpTo("login") { inclusive = true }
+                                    }
+                                }
+                            }
+                        )
                     } else {
-                        Log.e("GoogleAuth", "El token es nulo")
-                        Toast.makeText(context, "Error obteniendo credenciales", Toast.LENGTH_SHORT).show()
+                        // ... (manejo de error de token nulo)
                     }
                 } catch (e: ApiException) {
-                    Log.w("GoogleAuth", "Fallo sign-in: ${e.statusCode}", e)
-                    Toast.makeText(context, "Cancelado o Error de Google", Toast.LENGTH_SHORT).show()
+                    // ... (manejo de error de Google API)
                 }
             }
 
@@ -201,39 +252,42 @@ fun AppNavigation() {
 
         // 3. Home Screen
         composable("home") {
-            // 🔥 INSTANCIA DEL VIEWMODEL DE HOME
+            // ViewModels
             val homeViewModel: HomeViewModel = viewModel(factory = homeFactory)
+            val profileViewModel: ProfileViewModel = viewModel(factory = profileFactory)
 
-            // 🔥 OBTENEMOS LA LISTA REAL DEL VIEWMODEL
+            // Estados
             val classes = homeViewModel.classes
             val isLoading by homeViewModel.isLoading
             val error by homeViewModel.error
+            val user by profileViewModel.user.collectAsState()
 
-            // Cargamos las clases si el VM se acaba de inicializar o si se necesita recargar
+            // Cargar datos iniciales
             LaunchedEffect(Unit) {
-                if (classes.isEmpty()) {
-                    homeViewModel.loadClasses()
-                }
+                if (classes.isEmpty()) homeViewModel.loadClasses()
+                profileViewModel.loadProfile()
             }
 
-            // Si hay un error al cargar, lo mostramos
             if (error != null) {
                 Toast.makeText(context, error, Toast.LENGTH_LONG).show()
             }
 
-
             HomeScreen(
-                classes = classes, // ✅ Lista real
-                // 🔥 CORRECCIÓN: Usar 'isLoading' con 'is' (mismo nombre que en HomeScreen.kt)
+                classes = classes,
+                user = user,
                 isLoading = isLoading,
+                homeViewModel = homeViewModel,
+                classRepository = classRepository,
                 onNotificationClick = { },
                 onAddClassClick = { navController.navigate("add_class") },
                 onProfileClick = { navController.navigate("profile") },
                 onPlaylistClick = { navController.navigate("playlists") },
-                // ❌ CORRECCIÓN: ELIMINAR ESTE PARÁMETRO
-                // onSaveNewClass = { /* Ya no usado, la acción de guardar va en AddClassScreen */ }
+                favoriteClassIds = favoriteClassIds,
+                onToggleFavorite = homeViewModel::toggleFavorite,
+                navController = navController,
             )
         }
+
 
         // 4. Playlists
         composable(
@@ -276,7 +330,7 @@ fun AppNavigation() {
                     navController.navigate("login") { popUpTo("home") { inclusive = true } }
                 },
                 onNavigateToFavorites = {
-
+                    navController.navigate("favorites")
                 }
 
             )
@@ -307,6 +361,53 @@ fun AppNavigation() {
                 }
             )
         }
+        // ⭐️ 7. RUTA DE CLASES FAVORITAS
+        composable(
+            route = "favorites",
+            enterTransition = { slideInVertically(initialOffsetY = { it }, animationSpec = tween(500)) + fadeIn(tween(500)) },
+            popExitTransition = { slideOutVertically(targetOffsetY = { it }, animationSpec = tween(500)) + fadeOut(tween(500)) }
+        ) {
+            val homeViewModel: HomeViewModel = viewModel(factory = homeFactory)
+            val classes = homeViewModel.classes
+            val favoriteClasses = homeViewModel.favoriteClassesList
+
+            FavoritesScreen(
+                favoriteClasses = favoriteClasses,
+                onBackClick = { navController.popBackStack() },
+                onClassClick = { danceClass ->
+                    // navegar a detalle si quieres
+                },
+                navController = navController,                        // 🔹 agregar
+                favoriteClassIds = favoriteClassIds,                  // 🔹 agregar
+                onToggleFavorite = toggleFavorite,                    // 🔹 agregar
+                classRepository = classRepository,
+                profileRepository = profileRepository,                // 🔹 agregar
+            )
+        }
+
+        // 3. Initial Setup Screen (Nueva pantalla para username/styles)
+        composable("initial_setup") {
+            // 🔥 CAMBIO CLAVE: Pasar el authRepository a InitialSetupScreen
+            InitialSetupScreen (
+                authRepository = authRepository, // <-- AGREGAR ESTO
+                onSetupComplete = {
+                    // Navega a 'home' después de completar el setup
+                    navController.navigate("home") { popUpTo("initial_setup") { inclusive = true } }
+                }
+            )
+        }
+
+        composable(
+            route = "public_profile/{userId}",
+            arguments = listOf(navArgument("userId") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val userId = backStackEntry.arguments?.getString("userId") ?: ""
+            PublicProfileScreen(
+                userId = userId,
+                apiService = apiService
+            )
+        }
+
 
     }
 }

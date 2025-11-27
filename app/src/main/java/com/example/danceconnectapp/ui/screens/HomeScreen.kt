@@ -10,6 +10,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
@@ -36,7 +37,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.rememberAsyncImagePainter
@@ -49,39 +49,68 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.window.Dialog
 import com.example.danceconnectapp.data.DanceStyles
-// import java.sql.Date // Descomentado: Innecesario si solo usas util.Calendar
+import com.example.danceconnectapp.data.model.DanceClass
+import com.example.danceconnectapp.ui.theme.AppBackground
+import com.example.danceconnectapp.ui.theme.ElegantBrown
+import com.example.danceconnectapp.ui.theme.WhiteCard
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 import java.util.Calendar
+import android.util.Log
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.material.pullrefresh.rememberPullRefreshState
+import com.example.danceconnectapp.viewmodel.HomeViewModel
+import androidx.compose.material.ExperimentalMaterialApi
+import androidx.compose.material.pullrefresh.pullRefresh
+import androidx.compose.material.pullrefresh.PullRefreshIndicator
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavController
+import com.example.danceconnectapp.data.local.UserPrefs
+import com.example.danceconnectapp.data.repository.ClassRepository
+import com.example.danceconnectapp.data.repository.ProfileRepository
+import com.example.danceconnectapp.ui.screens.classdetail.ClassDetailViewModel
+import com.example.danceconnectapp.ui.screens.classdetail.ClassDetailViewModelFactory
+import kotlinx.coroutines.runBlocking
 
-// --- PALETA DE COLORES PERSONALIZADA ---
-val AppBackground = Color(0xFFF0F0F0)
-val BottomBarColor = Color(0xFFE0E0E0)
-val ElegantBrown = Color(0xFF6D4C41)
-val WhiteCard = Color(0xFFFFFFFF)
 
-// 1. Modelo de datos
-data class DanceClass(
-    val id: String,
-    val title: String,
-    val style: String,
-    val difficulty: String,
-    val date: String,
-    val imageUrl: String,
-    val instructorName: String = "Instructor Desconocido",
-    val description: String = "Aprende los mejores pasos en esta clase intensiva diseñada para mejorar tu técnica y ritmo.",
-    val spotifyPlaylistUrl: String? = null
-)
+fun getDaysRemaining(dateString: String): Long? {
+    return try {
+        val classDate = LocalDate.parse(dateString, DateTimeFormatter.ISO_LOCAL_DATE)
+        val today = LocalDate.now()
+        val days = ChronoUnit.DAYS.between(today, classDate)
 
-@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
+        // Solo retornamos los días si es en el futuro o hoy (days >= 0)
+        if (days >= 0) days else null
+    } catch (e: Exception) {
+        // Manejo de error de formato (opcional)
+        // Log.e("DateUtils", "Error al parsear la fecha: $dateString", e)
+        null
+    }
+}
+
+
+@OptIn(ExperimentalMaterialApi::class, ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     classes: List<DanceClass>,
+    user: UserProfile?,
     isLoading: Boolean,
+    //viewModel: NotificationViewModel,
+    homeViewModel: HomeViewModel,
+    classRepository: ClassRepository,
     onNotificationClick: () -> Unit,
     onAddClassClick: () -> Unit,
     onProfileClick: () -> Unit,
     onPlaylistClick: () -> Unit,
-    // onSaveNewClass: (DanceClass) -> Unit
+    favoriteClassIds: Set<String>,
+    onToggleFavorite: (String) -> Unit,
+    navController: NavController
 ) {
     if (isLoading) {
         // Muestra un indicador de carga centrado
@@ -101,7 +130,6 @@ fun HomeScreen(
 
         val scope = rememberCoroutineScope()
         var showDatePicker by remember { mutableStateOf(false) } // Visibilidad del DatePicker
-        var favoriteClassIds by remember { mutableStateOf(setOf<String>()) } // IDs de clases favoritas
 
         // 🔥 NUEVO ESTADO: Controla si se muestran todos los estilos en el Drawer
         var showAllStyles by remember { mutableStateOf(false) }
@@ -120,6 +148,8 @@ fun HomeScreen(
 
         // 2. LÓGICA PARA OCULTAR/MOSTRAR BARRA
         var isBottomBarVisible by remember { mutableStateOf(true) }
+        var isTopBarVisible by remember { mutableStateOf(true) }
+
 
         val context = LocalContext.current
         // Obtenemos la fecha actual para el DatePicker (opcional)
@@ -129,36 +159,42 @@ fun HomeScreen(
         val initialDay = calendar.get(Calendar.DAY_OF_MONTH)
 
         // Definimos la conexión de scroll
+        val maxTopBarHeightPx = with(LocalDensity.current) { 96.dp.toPx() }
+        var scrollOffset by remember { mutableStateOf(0f) }
+
         val nestedScrollConnection = remember {
             object : NestedScrollConnection {
                 override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                    // Si el usuario desliza hacia abajo (available.y < 0), ocultamos la barra
-                    if (available.y < -5f) {
-                        isBottomBarVisible = false
-                    }
-                    // Si el usuario desliza hacia arriba (available.y > 0), mostramos la barra
-                    else if (available.y > 5f) {
-                        isBottomBarVisible = true
-                    }
+                    scrollOffset = (scrollOffset + available.y * -1f).coerceIn(0f, maxTopBarHeightPx)
                     return Offset.Zero
                 }
             }
         }
 
-        // ⭐️ LÓGICA PARA AÑADIR/QUITAR FAVORITOS
-        fun toggleFavorite(classId: String) {
-            favoriteClassIds = if (favoriteClassIds.contains(classId)) {
-                favoriteClassIds - classId // Quitar de favoritos
-            } else {
-                favoriteClassIds + classId // Añadir a favoritos
+
+        val pullRefreshState = rememberPullRefreshState(
+            refreshing = isLoading,
+            onRefresh = {
+                homeViewModel.loadClasses()   // 🔥 tu función real de recarga
             }
-        }
+        )
+
+        val prefs = UserPrefs(context)                   // ✅ Creamos UserPrefs
+        val classRepository = ClassRepository(prefs)    // ✅ Creamos el repositorio = ProfileRepository(prefs) // ✅ Lo pasamos al repositorio
+
+
 
         // Lógica para abrir el detalle
         fun openClassDetail(danceClass: DanceClass) {
-            selectedClass = danceClass
-            showBottomSheet = true
+            if (!danceClass.id.isNullOrEmpty()) {   // chequea null y empty
+                selectedClass = danceClass
+                showBottomSheet = true
+            } else {
+                Log.e("HOME_SCREEN", "DanceClass sin ID no puede abrir detalle")
+            }
         }
+
+
 
         // Lista de estilos completa (incluyendo "Todos")
         val allStyleFilters = listOf("Todos") + DanceStyles.all
@@ -375,58 +411,60 @@ fun HomeScreen(
                 }
             },
             content = {
-                Box(modifier = Modifier.fillMaxSize()) {
+                Box(modifier = Modifier.fillMaxSize().pullRefresh(pullRefreshState)) {
                     Scaffold(
                         containerColor = AppBackground,
                         modifier = Modifier.nestedScroll(nestedScrollConnection),
                         topBar = {
-                            TopAppBar(
-                                modifier = Modifier.height(96.dp),
-                                title = {
-                                    Image(
-                                        painter = painterResource(id = R.drawable.logo_prueba),
-                                        contentDescription = "Logo de DanceConnect",
-                                        modifier = Modifier.height(85.dp).padding(vertical = 4.dp),
-                                        contentScale = ContentScale.Fit
-                                    )
-                                },
-                                navigationIcon = {
-                                    IconButton(onClick = { scope.launch { if (drawerState.isClosed) drawerState.open() else drawerState.close() } }) {
-                                        Icon(Icons.Filled.Menu, contentDescription = "Menú")
-                                    }
-                                },
-                                actions = {
-                                    // ACÁ CONECTAMOS EL BOTÓN
-                                    IconButton(onClick = { showNotificationsPanel = true }) {
-                                        // Indicador visual de "no leído" (punto rojo) opcional
-                                        Box {
-                                            Icon(
-                                                Icons.Rounded.NotificationsNone,
-                                                contentDescription = "Notificaciones"
-                                            )
-                                            // Punto rojo si hay notificaciones sin leer (Lógica visual extra)
-                                            if (notifications.any { !it.isRead }) {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .size(8.dp)
-                                                        .background(Color.Red, CircleShape)
-                                                        .align(Alignment.TopEnd)
+                            AnimatedVisibility(
+                                visible = isTopBarVisible,
+                                enter = slideInVertically { -it }, // entra desde arriba
+                                exit = slideOutVertically { -it }  // sale hacia arriba
+                            ) {
+                                TopAppBar(
+                                    modifier = Modifier.height(96.dp),
+                                    title = {
+                                        Image(
+                                            painter = painterResource(id = R.drawable.logo_prueba),
+                                            contentDescription = "Logo de DanceConnect",
+                                            modifier = Modifier.height(85.dp)
+                                                .padding(vertical = 4.dp),
+                                            contentScale = ContentScale.Fit
+                                        )
+                                    },
+                                    navigationIcon = {
+                                        IconButton(onClick = { scope.launch { if (drawerState.isClosed) drawerState.open() else drawerState.close() } }) {
+                                            Icon(Icons.Filled.Menu, contentDescription = "Menú")
+                                        }
+                                    },
+                                    actions = {
+                                        // ACÁ CONECTAMOS EL BOTÓN
+                                        IconButton(onClick = { showNotificationsPanel = true }) {
+                                            // Indicador visual de "no leído" (punto rojo) opcional
+                                            Box {
+                                                Icon(
+                                                    Icons.Rounded.NotificationsNone,
+                                                    contentDescription = "Notificaciones"
                                                 )
+                                                // Punto rojo si hay notificaciones sin leer (Lógica visual extra)
+                                                if (notifications.any { !it.isRead }) {
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .size(8.dp)
+                                                            .background(Color.Red, CircleShape)
+                                                            .align(Alignment.TopEnd)
+                                                    )
+                                                }
                                             }
                                         }
-                                    }
-                                },
-                                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
-                            )
+                                    },
+                                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
+                                )
+                            }
                         },
                         // 4. BOTTOM BAR CON ANIMACIÓN (Actualizada)
                         bottomBar = {
-                            AnimatedVisibility(
-                                visible = isBottomBarVisible,
-                                modifier = Modifier,
-                                enter = slideInVertically { it },
-                                exit = slideOutVertically { it }
-                            ) {
+
                                 BottomAppBar(
                                     modifier = Modifier
                                         .height(75.dp)
@@ -471,7 +509,7 @@ fun HomeScreen(
                                         }
                                     }
                                 )
-                            }
+
                         }
                     ) { padding ->
                         val filteredClasses = classes.filter { danceClass ->
@@ -544,20 +582,34 @@ fun HomeScreen(
                                     }
 
                                     // ⭐️ BOTÓN DE FAVORITO SUPERPUESTO (Corregido)
+                                    // 1. Determinar el estado de favorito localmente para esta clase
                                     val isFavorite = favoriteClassIds.contains(danceClass.id)
+
                                     IconButton(
-                                        onClick = { toggleFavorite(danceClass.id) },
+                                        onClick = {
+                                            val classId = danceClass.id
+                                            Log.d("FAVORITE_DEBUG", "Click en ID: $classId")
+
+                                            // 💡 CAMBIO AQUI: Usar !classId.isNullOrEmpty()
+                                            if (!classId.isNullOrEmpty()) {
+                                                onToggleFavorite(classId)
+                                                Log.d("FAVORITE_DEBUG", "✅ Llamando a onToggleFavorite con ID: $classId")
+                                            } else {
+                                                Log.e("FAVORITE_DEBUG", "❌ ID de clase nulo o vacío. Abortando llamada.")
+                                            }
+                                        },
                                         modifier = Modifier
-                                            .align(Alignment.TopEnd)
+                                            .align(Alignment.TopEnd) // Posicionarlo en la esquina superior derecha
                                             .padding(8.dp)
-                                            .clip(CircleShape)
-                                            .background(Color.Black.copy(alpha = 0.4f))
+                                            .clip(CircleShape) // Opción para un círculo de fondo
+                                            .background(Color.White.copy(alpha = 0.8f)) // Fondo blanco semitransparente
+                                            .size(32.dp)
                                     ) {
                                         Icon(
                                             imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                                            contentDescription = "Añadir a Favoritos",
-                                            tint = if (isFavorite) Color.Red else Color.White,
-                                            modifier = Modifier.size(24.dp)
+                                            contentDescription = "Favorito",
+                                            tint = if (isFavorite) Color(0xFFC70039) else Color.Gray, // Rojo más profundo
+                                            modifier = Modifier.size(20.dp)
                                         )
                                     }
                                 }
@@ -565,21 +617,54 @@ fun HomeScreen(
                         }
                     }
 
+
+                    PullRefreshIndicator(
+                        refreshing = isLoading,
+                        state = pullRefreshState,
+                        modifier = Modifier.align(Alignment.TopCenter)
+                    )
+
                     // --- MODAL BOTTOM SHEET DE DETALLE DE CLASE ---
                     if (showBottomSheet && selectedClass != null) {
-                        ModalBottomSheet(
-                            onDismissRequest = { showBottomSheet = false },
-                            containerColor = Color.White
-                        ) {
-                            // ⭐️ Pasar estados y callbacks de Favoritos
-                            ClassDetailContent(
-                                danceClass = selectedClass!!,
-                                onClose = { showBottomSheet = false },
-                                isFavorite = favoriteClassIds.contains(selectedClass!!.id),
-                                onToggleFavorite = { toggleFavorite(selectedClass!!.id) }
-                            )
+                        selectedClass?.let { danceClass ->
+                            // Aseguramos que danceClass.id no sea nulo
+                            val classId = danceClass.id
+                            if (!classId.isNullOrEmpty()) {
+                                val classDetailViewModel: ClassDetailViewModel = viewModel(
+                                    factory = ClassDetailViewModelFactory(
+                                        classRepository = classRepository,
+                                        classId = classId,
+                                        profileRepository = ProfileRepository(prefs),// ya es String no-null
+                                    )
+                                )
+
+                                ModalBottomSheet(
+                                    onDismissRequest = { showBottomSheet = false },
+                                    containerColor = Color.White
+                                ) {
+                                    ClassDetailContent(
+                                        classId = danceClass.id,
+                                        danceClass = danceClass,
+                                        navController = navController,
+                                        viewModel = classDetailViewModel,
+                                        onClose = { showBottomSheet = false },
+                                        isFavorite = favoriteClassIds.contains(danceClass.id),
+                                        onToggleFavorite = {
+                                            onToggleFavorite(danceClass.id)
+                                        },
+                                        publisherId = danceClass.publisherId,
+                                        publisherUsername = danceClass.publisherUsername,
+                                        publisherImageUrl = danceClass.publisherImageUrl,
+                                        onPublisherClick = { id -> navController.navigate("public_profile/$id") }
+                                    )
+                                }
+                            } else {
+                                Log.e("HOME_SCREEN", "DanceClass sin ID no puede abrir detalle")
+                            }
                         }
                     }
+
+
 
                     // --- PANEL DE NOTIFICACIONES ---
                     NotificationPanel(
@@ -593,10 +678,15 @@ fun HomeScreen(
                         val datePickerDialog = android.app.DatePickerDialog(
                             context,
                             { _, year, month, dayOfMonth ->
-                                // Formateamos la fecha seleccionada (Día/Mes/Año)
-                                val formattedDate = "%02d/%02d/%d".format(dayOfMonth, month + 1, year)
+                                // Formateamos la fecha seleccionada para que sea YYYY-MM-DD
+                                val formattedDate = "%d-%02d-%02d".format(year, month + 1, dayOfMonth)
+                                // Establecemos la fecha formateada en el estado
                                 selectedDateFilter = formattedDate
-                                showDatePicker = false
+                                showDatePicker = false // Ocultamos el diálogo
+
+                                // NOTA: Aquí podrías querer llamar a viewModel.loadClasses() para asegurar
+                                // que el filtro se aplique si no usa un estado observable directo.
+
                             },
                             initialYear,
                             initialMonth,
@@ -616,168 +706,71 @@ fun HomeScreen(
     } // Cierre del else de isLoading
 }
 
-// 4. COMPONENTE DE DETALLE DE LA CLASE (Dentro del BottomSheet)
+
+// Asumo que tienes un color ElegantBrown definido (Color(0xFF6D4C41))
+
 @Composable
-fun ClassDetailContent(
-    danceClass: DanceClass,
-    onClose: () -> Unit,
-    // ⭐️ Nuevos parámetros para Favoritos
-    isFavorite: Boolean,
-    onToggleFavorite: () -> Unit
+fun FullScreenImageDialog(
+    imageUrl: String,
+    onDismiss: () -> Unit
 ) {
-    val context = LocalContext.current
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(bottom = 32.dp)
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = androidx.compose.ui.window.DialogProperties(
+            usePlatformDefaultWidth = false  // Permite que ocupe toda la pantalla
+        )
     ) {
-        // Imagen Principal
-        Box(modifier = Modifier.height(250.dp).fillMaxWidth()) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .clickable { onDismiss() }, // Cierra al tocar cualquier parte
+            contentAlignment = Alignment.Center
+        ) {
             Image(
-                painter = rememberAsyncImagePainter(danceClass.imageUrl),
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop
-            )
-            // Degradado
-            Box(
+                painter = rememberAsyncImagePainter(imageUrl),
+                contentDescription = "Imagen de la clase a pantalla completa",
+                contentScale = ContentScale.Fit,
                 modifier = Modifier
-                    .fillMaxSize()
-                    .background(androidx.compose.ui.graphics.Brush.verticalGradient(
-                        colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.7f)),
-                        startY = 300f
-                    ))
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(8.dp))
             )
 
-            // Botón de cerrar
             IconButton(
-                onClick = onClose,
+                onClick = onDismiss,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(8.dp)
-                    .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = 0.5f))
-            ) {
-                Icon(Icons.Filled.Close, contentDescription = "Cerrar", tint = Color.White)
-            }
-
-            // ⭐️ Botón de Favorito en el Detalle
-            IconButton(
-                onClick = onToggleFavorite, // Llama a la acción para cambiar el estado
-                modifier = Modifier
-                    .align(Alignment.TopStart) // Colocado en la esquina opuesta
-                    .padding(8.dp)
-                    .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = 0.5f))
-            ) {
-                Icon(
-                    imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                    contentDescription = "Toggle Favorite",
-                    tint = if (isFavorite) Color.Red else Color.White
-                )
-            }
-
-
-            Text(
-                text = danceClass.title,
-                color = Color.White,
-                fontWeight = FontWeight.Bold,
-                fontSize = 24.sp,
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
                     .padding(16.dp)
-            )
-        }
-
-        Column(modifier = Modifier.padding(16.dp)) {
-            // Info Instructor
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.Person, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "Instructor: ${danceClass.instructorName}",
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 16.sp
-                )
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(text = "${danceClass.style} - Nivel ${danceClass.difficulty}", color = Color.Gray)
-
-            Spacer(modifier = Modifier.height(16.dp))
-            Text(text = "Sobre la clase", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(text = danceClass.description, lineHeight = 22.sp, color = Color.DarkGray)
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // ⭐️ BOTONES DE ACCIÓN RESTAURADOS
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                // 1. Reservar
-                ActionButton(
-                    icon = Icons.Filled.EventAvailable,
-                    text = "Reservar",
-                    onClick = { /* Lógica de reserva */ }
-                )
-
-                // 2. Contactar (Email)
-                ActionButton(
-                    icon = Icons.Filled.Email,
-                    text = "Contactar",
-                    onClick = { /* Lógica de contacto */ }
-                )
-
-                // 3. Mensaje (Chat)
-                ActionButton(
-                    icon = Icons.Filled.Chat,
-                    text = "Mensaje",
-                    onClick = { /* Lógica de chat */ }
-                )
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
-            Divider()
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // ⭐️ SECCIÓN DE PLAYLIST DE SPOTIFY RESTAURADA
-            if (danceClass.spotifyPlaylistUrl != null) {
-                Text(text = "Música de la clase", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                Spacer(modifier = Modifier.height(8.dp))
-                Button(
-                    onClick = {
-                        // Abrir URL de Spotify
-                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(danceClass.spotifyPlaylistUrl))
-                        context.startActivity(intent)
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1DB954)) // Verde Spotify
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.spotify_logo_placeholder), // **NECESITAS ESTE RECURSO**
-                        contentDescription = "Abrir Playlist en Spotify",
-                        tint = Color.White
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Abrir en Spotify", color = Color.White)
-                }
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.3f)) // pequeño fondo solo para el botón
+            ) {
+                Icon(Icons.Filled.Close, contentDescription = "Cerrar", tint = Color.Black)
             }
         }
     }
 }
 
-// ⚠️ NECESITAS DEFINIR EL COMPONENTE ActionButton si no existe
 @Composable
-fun ActionButton(icon: ImageVector, text: String, onClick: () -> Unit) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.clickable(onClick = onClick)
-    ) {
-        Icon(icon, contentDescription = text, tint = ElegantBrown, modifier = Modifier.size(36.dp))
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(text, fontSize = 12.sp, color = ElegantBrown, fontWeight = FontWeight.Medium)
-    }
+fun CollapsingTopBar(
+    maxHeight: Dp = 96.dp,
+    minHeight: Dp = 56.dp,
+    scrollOffset: Float,
+    titleContent: @Composable () -> Unit,
+    navigationIcon: @Composable () -> Unit = {},
+    actions: @Composable RowScope.() -> Unit = {}
+) {
+    val heightPx = with(LocalDensity.current) { maxHeight.toPx() - scrollOffset }
+    val coercedHeight = heightPx.coerceIn(with(LocalDensity.current) { minHeight.toPx() }, with(LocalDensity.current) { maxHeight.toPx() })
+    val animatedHeight by animateDpAsState(targetValue = with(LocalDensity.current) { coercedHeight.toDp() })
+
+    TopAppBar(
+        modifier = Modifier.height(animatedHeight),
+        title = titleContent,
+        navigationIcon = navigationIcon,
+        actions = actions,
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
+    )
 }
+
 
 // DUMMY Componente ActionButton y NotificationPanel para compilar
 //@Composable fun ActionButton(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String, onClick: () -> Unit) {}

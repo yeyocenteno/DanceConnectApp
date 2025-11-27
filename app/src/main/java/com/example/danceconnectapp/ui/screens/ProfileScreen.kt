@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Favorite
@@ -45,15 +46,20 @@ data class ClassPost(
 )
 
 data class UserProfile(
-    val username: String,
-    val bio: String,
-    val profileImageUrl: String,
-    val followerCount: Int,
-    val followingCount: Int,
-    val postCount: Int,
-    val favoriteStyles: List<String>,
+    val id: String,
+    val name: String?,
+    val username: String?,
+    val bio: String?,
+    val profileImageUrl: String?,
+    val followerCount: Int = 0,
+    val followingCount: Int = 0,
+    val postCount: Int = 0,
+    val favoriteStyles: List<String> = emptyList(),
     // 💡 IMPORTANTE: Ahora 'posts' debe ser una lista de ClassPost
-    val posts: List<ClassPost>
+    val favorite_class_ids: List<String> = emptyList(),
+    val isOwnProfile: Boolean = true, // Asumimos 'true' por defecto si es el propio
+    val isFollowing: Boolean = false,
+    val posts: List<ClassPost>?
 )
 
 enum class ClassCreationStep {
@@ -77,6 +83,8 @@ fun ProfileScreen(
     val profile = viewModel.profile
     val loading = viewModel.loading
     val error = viewModel.error
+
+
 
     // 2. Efecto para cargar los datos al iniciar la pantalla
     LaunchedEffect(Unit) {
@@ -111,11 +119,9 @@ fun ProfileScreen(
                     ProfileContent(
                         profile = profile,
                         onEditProfileClick = onEditProfileClick,
-                        onLogoutClick = {
-                            viewModel.logout(onSuccess = onLogoutSuccess)
-                        },
-                        // ⭐️ PASAR EL NUEVO CALLBACK
-                        onNavigateToFavorites = onNavigateToFavorites
+                        onLogoutClick = { viewModel.logout(onSuccess = onLogoutSuccess) },
+                        onNavigateToFavorites = onNavigateToFavorites,
+                        onToggleFollow = { viewModel.toggleFollow() } // <--- Conectamos aquí
                     )
                 }
                 else -> {
@@ -134,16 +140,47 @@ fun ProfileScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileContent(
-    profile: UserProfile, // Recibe el objeto cargado
+    profile: UserProfile,
     onEditProfileClick: () -> Unit,
-    onLogoutClick: () -> Unit,
-    onNavigateToFavorites: () -> Unit
+    onLogoutClick: () -> Unit, // Acción confirmada de logout
+    onNavigateToFavorites: () -> Unit,
+    onToggleFollow: () -> Unit
 ) {
-    // Estado para el menú desplegable del nombre
+    // Estado para el menú del nombre
     var showUserMenu by remember { mutableStateOf(false) }
+    val userPosts = profile.posts ?: emptyList()
+    // Estado para el diálogo de confirmación de logout
+    var showLogoutDialog by remember { mutableStateOf(false) }
 
-    // Estado para el overlay de la foto
-    var showEditOverlay by remember { mutableStateOf(false) }
+    // 🔥 ESTADO PARA EL BOTTOM SHEET
+    var showBottomSheet by remember { mutableStateOf(false) }
+    var selectedClass by remember { mutableStateOf<ClassPost?>(null) }
+
+
+    // DIÁLOGO DE CONFIRMACIÓN DE LOGOUT
+    if (showLogoutDialog) {
+        AlertDialog(
+            onDismissRequest = { showLogoutDialog = false },
+            title = { Text("Cerrar Sesión") },
+            text = { Text("¿Estás seguro de que quieres salir de tu cuenta?") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showLogoutDialog = false
+                        onLogoutClick()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Text("Cerrar Sesión")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showLogoutDialog = false }) {
+                    Text("Cancelar")
+                }
+            }
+        )
+    }
 
     Column(
         modifier = Modifier
@@ -151,12 +188,17 @@ fun ProfileContent(
             .background(Color.White)
     ) {
 
-        // 1. NOMBRE DE USUARIO (ARRIBA, GRANDE Y CON MENÚ)
-        Box(
+        // =================================================================
+        // 1. CABECERA: NOMBRE (IZQ) + LOGOUT (DER)
+        // =================================================================
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween // Separa los elementos a los extremos
         ) {
+            // -- IZQUIERDA: Nombre y Menú --
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
@@ -165,9 +207,9 @@ fun ProfileContent(
                     .padding(4.dp)
             ) {
                 Text(
-                    text = profile.username,
+                    text = profile.username ?: "Usuario Nuevo",
                     fontWeight = FontWeight.Bold,
-                    fontSize = 26.sp,
+                    fontSize = 24.sp, // Un poco más ajustado
                     color = Color.Black
                 )
                 Spacer(modifier = Modifier.width(4.dp))
@@ -177,116 +219,153 @@ fun ProfileContent(
                     tint = Color.Gray,
                     modifier = Modifier.size(20.dp)
                 )
-            }
 
-            // MENÚ DESPLEGABLE (Reservas / Favoritos)
-            DropdownMenu(
-                expanded = showUserMenu,
-                onDismissRequest = { showUserMenu = false }
-            ) {
-                DropdownMenuItem(
-                    text = { Text("Mis Reservas") },
-                    leadingIcon = { Icon(Icons.Default.DateRange, contentDescription = null) },
-                    onClick = { showUserMenu = false /* TODO */ }
-                )
-                DropdownMenuItem(
-                    text = { Text("Clases Favoritas") },
-                    leadingIcon = { Icon(Icons.Default.Favorite, contentDescription = null) },
-                    onClick = {
-                        showUserMenu = false
-                        onNavigateToFavorites()
-                    }
-                )
-            }
-        }
-
-        // 2. FILA DE FOTO + ESTADÍSTICAS
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-
-            // 2.1 FOTO
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(90.dp)
-                    .clip(CircleShape)
-                    .background(Color.LightGray)
-                    .clickable {
-                        // Lógica de doble click/toque para editar
-                        if (showEditOverlay) {
-                            onEditProfileClick()
-                            showEditOverlay = false
-                        } else {
-                            showEditOverlay = true
+                // Menú Desplegable
+                DropdownMenu(
+                    expanded = showUserMenu,
+                    onDismissRequest = { showUserMenu = false }
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("Clases Favoritas") },
+                        leadingIcon = { Icon(Icons.Default.Favorite, contentDescription = null) },
+                        onClick = {
+                            showUserMenu = false
+                            onNavigateToFavorites()
                         }
-                    }
-            ) {
-                Image(
-                    painter = rememberAsyncImagePainter(profile.profileImageUrl),
-                    contentDescription = "Foto de Perfil",
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
-                )
-
-                if (showEditOverlay) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(Color.Black.copy(alpha = 0.6f))
-                    )
-                    Icon(
-                        imageVector = Icons.Default.Edit,
-                        contentDescription = "Editar",
-                        tint = Color.White,
-                        modifier = Modifier.size(32.dp)
                     )
                 }
             }
 
+            // -- DERECHA: Icono Logout (Solo si es mi perfil) --
+            if (profile.isOwnProfile) {
+                IconButton(onClick = { showLogoutDialog = true }) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ExitToApp, // O Icons.Default.ExitToApp
+                        contentDescription = "Cerrar Sesión",
+                        tint = Color.LightGray,
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
+            }
+        }
+
+        // =================================================================
+        // 2. FOTO + ESTADÍSTICAS
+        // =================================================================
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Foto
+            Image(
+                painter = rememberAsyncImagePainter(profile.profileImageUrl),
+                contentDescription = "Foto de Perfil",
+                modifier = Modifier
+                    .size(80.dp)
+                    .clip(CircleShape)
+                    .background(Color.LightGray),
+                contentScale = ContentScale.Crop
+            )
+
             Spacer(modifier = Modifier.width(20.dp))
 
-            // 2.2 ESTADÍSTICAS
+            // Estadísticas
             Row(
                 modifier = Modifier.weight(1f),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.SpaceAround,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 StatColumn(count = profile.postCount, label = "Posts")
                 StatColumn(count = profile.followerCount, label = "Seguidores")
                 StatColumn(count = profile.followingCount, label = "Seguidos")
             }
-
         }
 
+        // =================================================================
         // 3. BIO Y ESTILOS
+        // =================================================================
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             Text(
-                text = profile.bio,
+                // .orEmpty() convierte 'null' en una cadena vacía ""
+                text = profile.bio.orEmpty().ifEmpty { "Sin biografía." },
                 fontSize = 14.sp,
-                color = Color.Gray,
+                color = Color.Black,
                 lineHeight = 20.sp
             )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = profile.favoriteStyles.joinToString(" • "),
-                fontSize = 13.sp,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.SemiBold
-            )
+            Spacer(modifier = Modifier.height(4.dp))
+            if (profile.favoriteStyles.isNotEmpty()) {
+                Text(
+                    text = profile.favoriteStyles.joinToString(" • "),
+                    fontSize = 13.sp,
+                    color = Color.Gray,
+                    fontWeight = FontWeight.Medium
+                )
+            }
         }
+
+        // =================================================================
+        // 4. BOTÓN DE ACCIÓN (Editar o Seguir)
+        // =================================================================
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+        ) {
+            if (profile.isOwnProfile) {
+                // Botón EDITAR PERFIL (Estilo Outline, discreto pero visible)
+                OutlinedButton(
+                    onClick = onEditProfileClick,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(8.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.Black)
+                ) {
+                    Text("Editar perfil", fontWeight = FontWeight.SemiBold)
+                }
+            } else {
+                // Botón SEGUIR / DEJAr DE SEGUIR
+                Button(
+                    onClick = onToggleFollow,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(8.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (profile.isFollowing) Color(0xFFE0E0E0) else MaterialTheme.colorScheme.primary,
+                        contentColor = if (profile.isFollowing) Color.Black else Color.White
+                    )
+                ) {
+                    Text(
+                        text = if (profile.isFollowing) "Siguiendo" else "Seguir",
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+
+        // Mensaje opcional debajo del botón si lo deseas, o espacio
+        Spacer(modifier = Modifier.height(8.dp))
 
         Divider(thickness = 1.dp, color = Color(0xFFF0F0F0))
 
-        // 4. FEED
-        if (profile.posts.isEmpty()) {
+        // =================================================================
+        // 5. GRID DE CLASES (FEED)
+        // =================================================================
+        if (userPosts.isEmpty()) {
             EmptyClassesMessage()
         } else {
-            UserClassesGrid(classes = profile.posts)
+            // 2. Soluciona el Error 349 (Argument type mismatch):
+            // Ahora pasas 'userPosts', que es de tipo List<ClassPost> (no anulable).
+            UserClassesGrid(
+                classes = userPosts,
+                onClassClick = { clase ->
+                    selectedClass = clase
+                    showBottomSheet = true
+                }
+            )
+
         }
+
+
     }
 }
 
@@ -317,7 +396,9 @@ fun StatColumn(count: Int, label: String) {
 // 4. COMPONENTES AUXILIARES
 // =================================================================
 @Composable
-fun UserClassesGrid(classes: List<ClassPost>) {
+fun UserClassesGrid(classes: List<ClassPost>,
+                    onClassClick: (ClassPost) -> Unit
+) {
     LazyVerticalGrid(
         columns = GridCells.Fixed(3),
         modifier = Modifier.fillMaxSize(),
@@ -332,12 +413,13 @@ fun UserClassesGrid(classes: List<ClassPost>) {
                 contentDescription = "Clase Publicada ${clase.id}", // Usa 'clase.id'
                 modifier = Modifier
                     .aspectRatio(1f)
-                    .clickable { /* Ver detalle de la clase */ }
+                    .clickable { onClassClick(clase) }
                     .background(Color.LightGray),
                 contentScale = ContentScale.Crop
             )
         }
     }
+
 }
 
 // =================================================================

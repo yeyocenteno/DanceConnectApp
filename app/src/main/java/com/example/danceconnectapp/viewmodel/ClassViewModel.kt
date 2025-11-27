@@ -5,8 +5,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.danceconnectapp.data.model.DanceClass
 import com.example.danceconnectapp.data.repository.ClassRepository
-import com.example.danceconnectapp.ui.screens.DanceClass
 import kotlinx.coroutines.launch
 
 class ClassViewModel(

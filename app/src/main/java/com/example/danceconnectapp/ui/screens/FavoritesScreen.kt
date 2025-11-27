@@ -26,11 +26,14 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -39,7 +42,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.navigation.NavController
 import coil.compose.rememberAsyncImagePainter
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.danceconnectapp.data.model.DanceClass
+import com.example.danceconnectapp.data.repository.ClassRepository
+import com.example.danceconnectapp.data.repository.ProfileRepository
+import com.example.danceconnectapp.ui.screens.classdetail.ClassDetailViewModel
+import com.example.danceconnectapp.ui.screens.classdetail.ClassDetailViewModelFactory
 
 // =================================================================
 // 3. NUEVA PANTALLA: CLASES FAVORITAS
@@ -50,12 +63,20 @@ import coil.compose.rememberAsyncImagePainter
 
 @Composable
 fun FavoritesScreen(
-    // 🔥 Esta lista debe ser la lista COMPLETA de DanceClass filtrada por IDs favoritos.
     favoriteClasses: List<DanceClass>,
     onBackClick: () -> Unit,
-    onClassClick: (DanceClass) -> Unit // Para ver el detalle
+    onClassClick: (DanceClass) -> Unit, // Lo puedes dejar, pero ahora lo usamos internamente
+    navController: NavController,
+    favoriteClassIds: Set<String>,
+    onToggleFavorite: (String) -> Unit,
+    classRepository: ClassRepository,
+    profileRepository: ProfileRepository
 ) {
-    Scaffold (
+    var showBottomSheet by remember { mutableStateOf(false) }
+    var selectedClass by remember { mutableStateOf<DanceClass?>(null) }
+
+
+    Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text("Clases Favoritas", fontWeight = FontWeight.Bold) },
@@ -68,6 +89,7 @@ fun FavoritesScreen(
             )
         }
     ) { paddingValues ->
+
         if (favoriteClasses.isEmpty()) {
             Box(
                 modifier = Modifier
@@ -82,9 +104,8 @@ fun FavoritesScreen(
                 )
             }
         } else {
-            // Usamos una cuadrícula similar al feed, pero posiblemente con más detalle
             LazyVerticalGrid(
-                columns = GridCells.Fixed(2), // 2 columnas para una vista de tarjeta más grande
+                columns = GridCells.Fixed(2),
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(paddingValues),
@@ -95,13 +116,56 @@ fun FavoritesScreen(
                 items(favoriteClasses) { danceClass ->
                     FavoriteClassCard(
                         danceClass = danceClass,
-                        onClick = { onClassClick(danceClass) }
+                        onClick = {
+                            selectedClass = danceClass
+                            showBottomSheet = true
+                        }
                     )
                 }
             }
         }
+
+        // --- MODAL BOTTOM SHEET DE DETALLE DE CLASE ---
+        if (showBottomSheet && selectedClass != null) {
+
+            val factory = ClassDetailViewModelFactory(
+                classRepository = classRepository,
+                profileRepository = profileRepository, // 🔥 nuevo
+                classId = selectedClass!!.id!!       // ⚠️ sigue usando !! porque ya chequeaste que no es null
+            )
+            val classDetailViewModel: ClassDetailViewModel = viewModel(factory = factory)
+
+
+
+
+            ModalBottomSheet(
+                onDismissRequest = { showBottomSheet = false },
+                containerColor = Color.White
+            ) {
+                ClassDetailContent(
+                    classId = selectedClass!!.id!!,
+                    danceClass = selectedClass!!,
+                    navController = navController,
+                    viewModel = classDetailViewModel,
+                    onClose = { showBottomSheet = false },
+                    isFavorite = favoriteClassIds.contains(selectedClass!!.id),
+                    onToggleFavorite = {
+                        val classId = selectedClass!!.id ?: ""
+                        if (classId.isNotEmpty()) {
+                            onToggleFavorite(classId)
+                        }
+                    },
+                    publisherId = selectedClass!!.publisherId,
+                    publisherUsername = selectedClass!!.publisherUsername,
+                    publisherImageUrl = selectedClass!!.publisherImageUrl,
+                    onPublisherClick = { id -> navController.navigate("public_profile/$id") }
+                )
+            }
+        }
+
     }
 }
+
 
 // =================================================================
 // 4. COMPONENTE AUXILIAR PARA LA TARJETA DE FAVORITOS

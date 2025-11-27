@@ -22,5 +22,8 @@ data class LoginResponse(
     val email: String,
 
     @SerializedName("name")
-    val name: String? // Opcional, por si el backend también manda el nombre
+    val name: String?, // Opcional, por si el backend también manda el nombre
+
+    @SerializedName("is_new_user") // O el nombre que use tu backend (ej: needs_setup)
+    val isNewUser: Boolean = false
 )
