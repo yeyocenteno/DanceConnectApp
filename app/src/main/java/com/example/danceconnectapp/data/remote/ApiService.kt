@@ -1,6 +1,7 @@
 package com.example.danceconnectapp.data.remote
 
 // IMPORTANTE: Importamos los modelos correctos desde data.model
+import com.example.danceconnectapp.data.dto.UserSearchApiDto
 import com.example.danceconnectapp.data.model.DanceClass
 import com.example.danceconnectapp.data.model.FollowResponse
 import com.example.danceconnectapp.data.model.GoogleLoginRequest
@@ -101,12 +102,17 @@ interface ApiService {
     @DELETE("usuarios/{id}/follow")
     suspend fun unfollowUser(@Path("id") userId: String): Response<Unit>
 
-    @POST("/users/{userId}/follow")
+/*    @POST("/users/{userId}/follow")
     suspend fun toggleFollowUser(
         @Path("userId") userId: String
-    ): Response<FollowResponse>
+    ): Response<FollowResponse>*/
 
     // Dentro de la interfaz ApiService { ... }
+
+    @GET("usuarios/search") // 🚨 Ajusta esta ruta si es diferente en tu API
+    suspend fun searchUsersByUsername(
+        @Query("query") query: String
+    ): List<UserSearchApiDto>
 
     // 🔥 NUEVO: Ruta para completar la configuración inicial del usuario
     @PUT("usuarios/setup-initial")

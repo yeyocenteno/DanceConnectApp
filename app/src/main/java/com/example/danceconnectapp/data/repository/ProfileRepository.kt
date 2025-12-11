@@ -1,10 +1,13 @@
 package com.example.danceconnectapp.data.repository
 
+import android.util.Base64
+import android.util.Log
 import com.example.danceconnectapp.data.local.UserPrefs
 import com.example.danceconnectapp.data.model.DanceClass
 import com.example.danceconnectapp.data.remote.ApiService
 import com.example.danceconnectapp.data.remote.RetrofitClient
 import com.example.danceconnectapp.ui.screens.UserProfile
+import org.json.JSONObject
 
 class ProfileRepository(
     private val prefs: UserPrefs
@@ -92,9 +95,55 @@ class ProfileRepository(
     }
 
     suspend fun getCurrentUserId(): String? {
-        return prefs.getAuthToken() // O el ID del usuario si lo guardas por separado
+        return prefs.getAuthToken() //  el ID del usuario si lo guardas por separado
         // Si solo guardas el token, es mejor obtener el ID de las preferencias de usuario si lo tienes.
         // Si el ID se extrae del token JWT, esa lógica debería estar en ProfileRepository o AuthRepository.
+    }
+
+
+    suspend fun getCurrentUser(): String? {
+        // Asumimos que prefs.getAuthToken() devuelve el token JWT largo
+        val jwtToken = prefs.getAuthToken()
+
+        if (jwtToken.isNullOrEmpty()) {
+            return null
+        }
+
+        return try {
+            // Un JWT está compuesto por 3 partes: Header.Payload.Signature
+            val parts = jwtToken.split(".")
+            if (parts.size != 3) {
+                Log.e("JWT_EXTRACT", "Token mal formado: $jwtToken")
+                return null
+            }
+
+            // 1. Obtener el Payload (segunda parte)
+            val payload = parts[1]
+
+            // 2. Decodificar el Payload de Base64 (usando el formato URL_SAFE)
+            // Se usa Base64.NO_WRAP para evitar saltos de línea si el token es muy largo.
+            val decodedBytes = Base64.decode(
+                payload,
+                Base64.URL_SAFE or Base64.NO_WRAP
+            )
+            val decodedString = String(decodedBytes)
+
+            // 3. Parsear el JSON para extraer el claim 'sub' (Subject = User ID)
+            val jsonObject = JSONObject(decodedString)
+            val userId = jsonObject.optString("sub")
+
+            // 4. Devolver el ID si no está vacío
+            if (userId.isNotEmpty()) {
+                userId
+            } else {
+                Log.e("JWT_EXTRACT", "Claim 'sub' no encontrado o vacío en el token.")
+                null
+            }
+
+        } catch (e: Exception) {
+            Log.e("JWT_EXTRACT", "Error al decodificar o parsear el token: ${e.message}")
+            null
+        }
     }
 
     // Obtener perfil por ID (si userId es null, obtenemos "me")

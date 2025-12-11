@@ -56,12 +56,15 @@ dependencies {
     implementation(libs.androidx.appcompat)
     implementation(libs.material)
     implementation(libs.androidx.activity)
+// Para registerForActivityResult (ya cubierta por la anterior, pero si se quiere explícita)
+    implementation("androidx.activity:activity-ktx:1.8.2")
+    implementation("androidx.core:core-ktx:1.12.0") // Versión explícita
 
 // ConstraintLayout
     implementation(libs.androidx.constraintlayout)
 
 // Compose BOM para mantener versiones consistentes
-    implementation(platform("androidx.compose:compose-bom:2025.10.00"))
+    implementation(platform("androidx.compose:compose-bom:2025.10.00")) // Se mantiene la versión más reciente
 
 // Jetpack Compose
     implementation("androidx.compose.ui:ui")
@@ -71,6 +74,14 @@ dependencies {
     implementation("androidx.compose.material3:material3-window-size-class") // opcional
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.activity:activity-compose")
+
+// Material (legacy) para componentes específicos como Pull-to-Refresh
+    implementation("androidx.compose.material:material:1.5.4")
+    implementation("androidx.compose.material:material-ripple")
+
+// Foundation Compose
+    implementation("androidx.compose.foundation:foundation-layout")
+    implementation("androidx.compose.animation:animation")
 
 // Lifecycle
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.6.2")
@@ -85,64 +96,36 @@ dependencies {
 
 // Kotlin Coroutines
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.7.3")
 
-    // Coil para imágenes en Compose
+// Coil para imágenes en Compose
     implementation("io.coil-kt:coil-compose:2.4.0")
-    implementation("androidx.compose.material3:material3-window-size-class")
-// Necesitas la dependencia de Material para el Pull-to-Refresh
-    implementation("androidx.compose.material:material-icons-extended") // ya la tienes
-    implementation("androidx.compose.material:material-ripple") // ya la tienes
-// 🔥 Necesitas esta dependencia para el Pull-to-Refresh:
-    implementation("androidx.compose.material:material:1.5.4") // o la versión más reciente que uses.
-// A veces, la versión de Material3 no incluye Pull-to-Refresh, por lo que usamos la versión de Material (legacy) para el componente.
+
 // Navigation Compose
-    implementation("androidx.navigation:navigation-compose:2.7.0")
+    implementation("androidx.navigation:navigation-compose:2.7.5") // Se mantiene la versión más reciente
 
-    implementation(platform("androidx.compose:compose-bom:2024.04.00"))
-    implementation("androidx.compose.foundation:foundation-layout")
-    implementation("androidx.compose.animation:animation")
+// Navigation Accompanist para animaciones
+    implementation("com.google.accompanist:accompanist-navigation-animation:0.34.0")
 
-    implementation("androidx.navigation:navigation-compose:2.7.5")
-// O la versión más reciente
-    // Import the Firebase BoM
+// Firebase
     implementation(platform("com.google.firebase:firebase-bom:34.6.0"))
-    // TODO: Add the dependencies for Firebase products you want to use
-    // When using the BoM, don't specify versions in Firebase dependencies
     implementation("com.google.firebase:firebase-analytics")
+
+// Google Identity, Credentials y Auth
     implementation("androidx.credentials:credentials:1.2.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.2.0")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.1.0")
+    implementation("com.google.android.gms:play-services-auth:20.7.0")
 
-
-    // uCrop - Librería para recorte de imágenes
+// uCrop - Librería para recorte de imágenes
     implementation("com.github.yalantis:ucrop:2.2.8")
 
-    // Si estás usando Coil o Glide, asegúrate de que tengan una dependencia de runtime.
-    // Coil ya la tiene normalmente, pero si tienes problemas, podrías necesitar una explícita
-    // implementation("io.coil-kt:coil-compose:2.X.X") // Usa tu versión actual de Coil
+// DataStore (Preferences y Core)
+    implementation("androidx.datastore:datastore-core:1.0.0")
+    implementation("androidx.datastore:datastore-preferences:1.0.0")
 
-    // Para manejar archivos y permisos (si no las tienes ya)
-    implementation("androidx.core:core-ktx:1.12.0")
-    implementation("androidx.activity:activity-ktx:1.8.2") // Para registerForActivityResult
-
-    // Si necesitas usar un proveedor de archivos para uCrop (muy recomendado)
-    // implementation "androidx.legacy:legacy-support-v4:1.0.0" // Podría ser necesaria para FileProvider
-
-    implementation("com.google.android.gms:play-services-auth:20.7.0") // O la versión más reciente
-    implementation("com.google.accompanist:accompanist-navigation-animation:0.34.0")
-// Necesaria para animaciones más avanzadas si usas Accompanist
-// 1. Core DataStore API
-    implementation("androidx.datastore:datastore-core:1.0.0") // O la última versión estable
-
-    // 2. Preference DataStore Implementation
-    implementation("androidx.datastore:datastore-preferences:1.0.0") // O la última versión estable
-
-    // Si usas Kotlin Coroutines (como en tu código), asegúrate de tener estas también:
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.7.3") // O la última
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3") // O la última
 // Testing
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
-
 }

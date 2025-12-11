@@ -10,7 +10,7 @@ import java.util.concurrent.TimeUnit // Importar TimeUnit
 
 object RetrofitClient {
     // Asegúrate de que esta URL sea accesible desde el emulador (ej. 10.0.2.2) o dispositivo físico
-    private const val BASE_URL = "http://192.168.1.130:5000/"
+    private const val BASE_URL = "http://192.168.33.104:5000/"
 
     // Variable para guardar la instancia
     private var apiService: ApiService? = null

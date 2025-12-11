@@ -28,16 +28,12 @@ class HomeViewModel(
     var isLoading = androidx.compose.runtime.mutableStateOf(false)
     var error = androidx.compose.runtime.mutableStateOf<String?>(null)
 
-    // 🔥 ESTADO DE FAVORITOS REMOTO
-    var favoriteClassIds = mutableStateOf(setOf<String>())
-        private set
-
-    // 🔥 PERFIL DEL USUARIO
     var user = mutableStateOf<UserProfile?>(null)
         private set
 
+    var favoriteClassIds = mutableStateOf<Set<String>>(emptySet())
+        private set // El setter es privado, solo modificamos desde funciones del VM
 
-    // 🔥 NUEVO ESTADO OBSERVABLE para la lista COMPLETA de clases favoritas
     val favoriteClassesList = mutableStateListOf<DanceClass>()
 
     init {
@@ -46,64 +42,63 @@ class HomeViewModel(
         loadFavorites() // Se usará ProfileRepository aquí
     }
 
-    // 🔥 Carga inicial de favoritos desde el backend (usa ProfileRepository)
+    // ViewModel.kt (PublicProfileViewModel o ProfileViewModel)
+
+    // 🔥 2. CARGA INICIAL
     fun loadFavorites() {
         viewModelScope.launch {
             profileRepository.getBaseProfile()
                 .onSuccess { userProfile ->
-                    favoriteClassIds.value = userProfile.favorite_class_ids.toSet()
-                    // 🔥 CRÍTICO: Recargar la lista visual de favoritos
-                    updateFavoriteClasses()
+                    val ids = userProfile.favorite_class_ids ?: emptyList()
+                    favoriteClassIds.value = ids.toSet() // Actualiza el estado observable
+                    updateFavoriteClasses() // Sincroniza la lista de objetos
+                    Log.d("FAV_DEBUG", "Favoritos cargados: ${favoriteClassIds.value.size}")
                 }
-                .onFailure { e ->
-                    error.value = "Error al cargar favoritos: ${e.message}"
+                .onFailure {
+                    Log.e("FAV_DEBUG", "Error cargando favoritos: ${it.message}")
                 }
         }
     }
 
-
-    // HomeViewModel.kt
-
-// ... (inicio de toggleFavorite) ...
-
+    // 🔥 3. TOGGLE CON ACTUALIZACIÓN OPTIMISTA
     fun toggleFavorite(classId: String) {
+        val currentSet = favoriteClassIds.value
+        val isCurrentlyFavorite = currentSet.contains(classId)
+
+        // A) Actualización Optimista INMEDIATA (La UI cambia al instante)
+        if (isCurrentlyFavorite) {
+            favoriteClassIds.value = currentSet - classId
+        } else {
+            favoriteClassIds.value = currentSet + classId
+        }
+
+        // Actualizamos la lista de objetos favoritos también para que FavoritesScreen reaccione
+        updateFavoriteClasses()
+
+        // B) Llamada al Backend en segundo plano
         viewModelScope.launch {
-
-            // ... (Puntos de Checkpoint y Lógica de Actualización Optimista) ...
-
-            val isCurrentlyFavorite = favoriteClassIds.value.contains(classId)
-
-            // 1. Optimistic Update (Se mantiene, es bueno para la UX)
-            if (isCurrentlyFavorite) {
-                favoriteClassIds.value = favoriteClassIds.value - classId
-            } else {
-                favoriteClassIds.value = favoriteClassIds.value + classId
-            }
-
-            // 2. Llamada al Backend
             val result = if (isCurrentlyFavorite) {
                 favoritesRepository.removeFavorite(classId)
             } else {
                 favoritesRepository.addFavorite(classId)
             }
 
-            // 3. Manejo de Éxito y Error Remoto
-            result
-                .onSuccess {
-                    // 🔥🔥🔥 LÍNEA CRÍTICA A AÑADIR 🔥🔥🔥
-                    // Si el backend responde OK, recargamos la lista maestra de IDs
-                    loadFavorites()
-                    Log.d("FAV_DEBUG", "✅ Éxito remoto. Recargando lista de favoritos.")
-                }
-                .onFailure { e ->
-                    Log.e("FAV_DEBUG", "Fallo remoto. Revertiendo estado. Error: ${e.message}")
-                    // Revertir el cambio local
+            result.onSuccess {
+                // Todo bien, no hacemos nada porque ya actualizamos visualmente
+                Log.d("FAV_DEBUG", "Backend actualizado correctamente")
+            }
+                .onFailure {
+                    // C) Si falla, REVERTIMOS el cambio (Rollback)
+                    val rollbackSet = favoriteClassIds.value
                     if (isCurrentlyFavorite) {
-                        favoriteClassIds.value = favoriteClassIds.value + classId
+                        // Si era favorito y falló borrar, lo volvemos a poner
+                        favoriteClassIds.value = rollbackSet + classId
                     } else {
-                        favoriteClassIds.value = favoriteClassIds.value - classId
+                        // Si no era y falló agregar, lo quitamos
+                        favoriteClassIds.value = rollbackSet - classId
                     }
-                    error.value = "Error de conexión al guardar favorito: ${e.message}"
+                    updateFavoriteClasses()
+                    error.value = "Error de conexión: ${it.message}"
                 }
         }
     }
@@ -204,26 +199,44 @@ class HomeViewModel(
         }
     }
 
+    // 🔥 4. FUNCIÓN PARA BORRAR UNA CLASE
+    fun deleteClass(classId: String) {
+        viewModelScope.launch {
+            isLoading.value = true
+            error.value = null
 
+            repository.deleteClass(classId) // Llama a la función del Repository (que llama a la API)
+                .onSuccess {
+                    // Borrado exitoso en el backend.
+                    // 1. Eliminar de la lista observable localmente.
+                    classes.removeAll { it.id == classId }
 
-// ... (init, loadClasses, loadFavorites) ...
+                    // 2. Eliminar de la lista de favoritos si estaba.
+                    if (favoriteClassIds.value.contains(classId)) {
+                        favoriteClassIds.value = favoriteClassIds.value - classId
+                        updateFavoriteClasses()
+                    }
 
-    // 💡 Nuevo método para actualizar la lista filtrada
+                    Log.d("DELETE_CLASS", "Clase $classId eliminada correctamente.")
+                }
+                .onFailure { e ->
+                    error.value = "Error al borrar la clase: ${e.message}"
+                    Log.e("DELETE_CLASS", "Error al borrar clase $classId: ${e.message}")
+                }
+            isLoading.value = false
+        }
+    }
+
     fun updateFavoriteClasses() {
-        // 1. Obtener todas las clases (la lista 'classes' que ya manejas)
         val allClasses = classes.toList()
-
-        // 2. Obtener los IDs favoritos
         val favoriteIds = favoriteClassIds.value
 
-        // 3. Filtrar y actualizar el estado
-        val filteredList = allClasses.filter { danceClass ->
-            // Solo incluye la clase si su ID está en el Set de favoritos
-            danceClass.id in favoriteIds
-        }
+        // Filtramos las clases cuyo ID esté en el set de favoritos
+        val filteredList = allClasses.filter { it.id in favoriteIds }
 
         favoriteClassesList.clear()
         favoriteClassesList.addAll(filteredList)
     }
+
 
 }

@@ -2,6 +2,8 @@ package com.example.danceconnectapp.ui.screens
 
 import android.content.Intent
 import android.net.Uri
+import android.util.Log
+import android.widget.Toast // 🔥 CAMBIO SOLICITADO: Importar Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -28,6 +30,7 @@ import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.material.icons.filled.Favorite
@@ -42,6 +45,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -65,6 +69,7 @@ import com.example.danceconnectapp.data.model.DanceClass
 import com.example.danceconnectapp.ui.screens.classdetail.ClassDetailViewModel
 import com.example.danceconnectapp.ui.theme.ElegantBrown
 import kotlinx.coroutines.runBlocking
+import androidx.compose.ui.graphics.Color.Companion.Red
 
 @Composable
 fun ClassDetailContent(
@@ -79,12 +84,27 @@ fun ClassDetailContent(
     publisherId: String?, // ID del usuario publicador
     publisherUsername: String?, // Nombre de usuario (ej: @bailarinx)
     publisherImageUrl: String?, // URL de la imagen de perfil
-    onPublisherClick: (String) -> Unit // Callback para navegar al perfil
-
+    onPublisherClick: (String) -> Unit, // Callback para navegar al perfil
+    onDeleteClass: (String) -> Unit
 ) {
     val context = LocalContext.current
     val currentUserId by viewModel.currentUserId.collectAsState()
     val daysRemaining = getDaysRemaining(danceClass.date) // Calcular días restantes
+
+    // 🔥 Bandera para verificar si el usuario actual es el publicador
+    val isCurrentUserPublisher = currentUserId == danceClass.publisherId
+
+    // 🔥 CAMBIO SOLICITADO: Lógica de Toast
+    val showSoonMessage: () -> Unit = {
+        Toast.makeText(context, "Función disponible próximamente", Toast.LENGTH_SHORT).show()
+    }
+
+    // TEMPORAL: Imprime estos valores para ver si coinciden
+    LaunchedEffect(currentUserId, publisherId) {
+        Log.d("DELETE_DEBUG", "Current User ID: $currentUserId")
+        Log.d("DELETE_DEBUG", "Publisher ID: $publisherId")
+        Log.d("DELETE_DEBUG", "Is Publisher: ${currentUserId == publisherId}")
+    }
 
     // 🔥 ESTADO para controlar la visibilidad del diálogo de imagen completa
     var showFullScreenImage by remember { mutableStateOf(false) }
@@ -119,10 +139,31 @@ fun ClassDetailContent(
                     ))
             )
             // Botones de cerrar y favorito (sin cambios)
-            // ... (Botones de cerrar y favorito) ...
             IconButton(onClick = onClose, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.5f))) { Icon(Icons.Filled.Close, contentDescription = "Cerrar", tint = Color.White) }
             IconButton(onClick = onToggleFavorite, modifier = Modifier.align(Alignment.TopStart).padding(8.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.5f))) { Icon(imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder, contentDescription = "Toggle Favorite", tint = if (isFavorite) Color.Red else Color.White) }
 
+            if (isCurrentUserPublisher && !danceClass.id.isNullOrEmpty()) {
+                // 🔥 MODIFICACIÓN DE POSICIONAMIENTO Y ESPACIO
+                IconButton(
+                    onClick = { onDeleteClass(danceClass.id!!) },
+                    modifier = Modifier
+                        // Lo alineamos a la derecha
+                        .align(Alignment.TopEnd)
+                        // Ajustamos el padding derecho (end) para crear el espacio.
+                        // El botón 'Cerrar' tiene 8.dp de padding + su tamaño.
+                        // Usaremos 56.dp de offset para separarlo 8.dp del botón 'Cerrar'.
+                        .padding(top = 8.dp, end = 59.dp)
+                        .clip(CircleShape)
+                        // Fondo rojo sutil
+                        .background(Red.copy(alpha = 0.5f))
+                ) {
+                    Icon(
+                        Icons.Filled.Delete,
+                        contentDescription = "Borrar Clase",
+                        tint = Color.White
+                    )
+                }
+            }
 
             Text(
                 text = danceClass.title,
@@ -147,7 +188,8 @@ fun ClassDetailContent(
                         val id = danceClass.publisherId
                         if (id != null) {
                             if (id == currentUserId) {
-                                navController.navigate("/usuarios/me")
+                                // 🔥 CORRECCIÓN: Usar la ruta de navegación real
+                                navController.navigate("profile")
                                 // Perfil propio
                             } else {
                                 onPublisherClick(id)       // Perfil público
@@ -239,6 +281,8 @@ fun ClassDetailContent(
             }
 
             Spacer(modifier = Modifier.height(16.dp))
+            Divider() // 🔥 CAMBIO SOLICITADO: Divider entre Fecha e Instructor
+            Spacer(modifier = Modifier.height(16.dp))
 
             // 3. INFO INSTRUCTOR Y DESCRIPCIÓN (sin cambios)
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -264,9 +308,10 @@ fun ClassDetailContent(
 
             // 4. BOTONES DE ACCIÓN
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                ActionButton(icon = Icons.Filled.EventAvailable, text = "Reservar", onClick = { /* Lógica de reserva */ })
-                ActionButton(icon = Icons.Filled.Email, text = "Contactar", onClick = { /* Lógica de contacto */ })
-                ActionButton(icon = Icons.Filled.Chat, text = "Mensaje", onClick = { /* Lógica de chat */ })
+                // 🔥 CAMBIO SOLICITADO: Usar showSoonMessage en los clicks
+                ActionButton(icon = Icons.Filled.EventAvailable, text = "Reservar", onClick = showSoonMessage)
+                ActionButton(icon = Icons.Filled.Email, text = "Contactar", onClick = showSoonMessage)
+                ActionButton(icon = Icons.Filled.Chat, text = "Mensaje", onClick = showSoonMessage)
             }
 
             // 🔥 NUEVO DIVIDER
@@ -275,17 +320,19 @@ fun ClassDetailContent(
             Spacer(modifier = Modifier.height(24.dp))
 
 
-            // 🔥 5. SECCIÓN DE PLAYLIST DE SPOTIFY (MOVIDA ABAJO)
+            // 🔥 5. SECCIÓN DE PLAYLIST DE SPOTIFY (MODIFICADA)
             if (danceClass.spotifyPlaylistUrl != null) {
                 Text(text = "Música de la clase", fontWeight = FontWeight.Bold, fontSize = 18.sp)
                 Spacer(modifier = Modifier.height(8.dp))
+
                 Button(
                     onClick = {
                         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(danceClass.spotifyPlaylistUrl))
                         context.startActivity(intent)
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1DB954)),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
                 ) {
                     // Asumiendo que spotify_logo_placeholder es el ícono SVG o PNG sin fondo.
                     Icon(
@@ -311,7 +358,6 @@ fun ClassDetailContent(
     }
 }
 
-// ⚠️ NECESITAS DEFINIR EL COMPONENTE ActionButton si no existe
 @Composable
 fun ActionButton(icon: ImageVector, text: String, onClick: () -> Unit) {
     Column(

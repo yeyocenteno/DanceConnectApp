@@ -2,33 +2,42 @@ package com.example.danceconnectapp.ui.screens
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavController // 🔥 Importamos NavController
 import com.example.danceconnectapp.data.remote.ApiService
+import com.example.danceconnectapp.data.repository.ClassRepository // 🔥 Importamos ClassRepository
+import com.example.danceconnectapp.data.repository.ProfileRepository // 🔥 Importamos ProfileRepository
 import com.example.danceconnectapp.viewmodel.PublicProfileViewModel
 import com.example.danceconnectapp.viewmodel.PublicProfileViewModelFactory
-import com.google.android.material.loadingindicator.LoadingIndicator
+
 
 @Composable
 fun PublicProfileScreen(
     userId: String,
-    apiService: ApiService
+    apiService: ApiService,
+    // 🔥 NUEVOS PARÁMETROS REQUERIDOS
+    navController: NavController,
+    classRepository: ClassRepository,
+    profileRepository: ProfileRepository,
+    favoriteClassIds: Set<String>,
+    onToggleFavorite: (String) -> Unit,
+    onPublisherClick: (String) -> Unit,
+    onDeleteClass: (String) -> Unit,
 ) {
     val viewModel: PublicProfileViewModel = viewModel(
         factory = PublicProfileViewModelFactory(apiService)
     )
 
     LaunchedEffect(userId) {
-        viewModel.loadUserProfile(userId)
+        // Asegúrate de que userId no sea vacío o nulo antes de buscar
+        if (userId.isNotEmpty()) {
+            viewModel.loadUserProfile(userId) // 👈 Esta función debe llamar al backend
+        }
     }
 
     val profile = viewModel.profile
@@ -43,11 +52,20 @@ fun PublicProfileScreen(
             CircularProgressIndicator()
         }
     } else if (error != null) {
+        // Asumiendo que ErrorMessage es accesible
         ErrorMessage(error)
     } else if (profile != null) {
+        // 🔥 Pasando los nuevos parámetros al PublicProfileContent
         PublicProfileContent(
             profile = profile,
-            onToggleFollow = { viewModel.toggleFollow(userId) }
+            onToggleFollow = { viewModel.toggleFollow(userId) },
+            navController = navController,
+            classRepository = classRepository,
+            profileRepository = profileRepository,
+            favoriteClassIds = favoriteClassIds,
+            onToggleFavorite = onToggleFavorite,
+            onPublisherClick = onPublisherClick,
+            onDeleteClass = onDeleteClass
         )
     }
 }

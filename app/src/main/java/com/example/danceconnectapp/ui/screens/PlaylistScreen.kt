@@ -1,5 +1,6 @@
 package com.example.danceconnectapp.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -7,22 +8,47 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.danceconnectapp.data.model.Playlist
+import com.example.danceconnectapp.ui.theme.AppBackground
+import com.example.danceconnectapp.ui.theme.ElegantBrown
 
-// --- Función Principal Actualizada sin TopAppBar ---
+// --- Función Auxiliar para el Fondo Degradado ---
+@Composable
+private fun BackgroundGradient(content: @Composable () -> Unit) {
+    // Definición de colores para un degradado sutil de gris a gris muy claro
+    // Esto simula el fondo oscuro de la imagen que mostraste.
+    val darkGray = Color(0xFF989898)
+    val midGray = Color(0xFFEAEAEA)
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                brush = Brush.verticalGradient(
+                    colors = listOf(darkGray, midGray, midGray)
+                )
+            )
+    ) {
+        content()
+    }
+}
+
+
+// --- Función Principal Actualizada ---
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -35,99 +61,121 @@ fun PlaylistScreen(
     onBackClick: () -> Unit,
     onPlaylistClicked: (String) -> Unit
 ) {
-    Scaffold { paddingValues ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-        ) {
-            // --- Barra de Búsqueda Minimalista con Icono de Regreso ---
-            Row(
+    // 1. Aplicamos el fondo degradado a toda la pantalla
+    BackgroundGradient {
+        Scaffold(
+            containerColor = Color.Transparent, // Hacemos el Scaffold transparente para ver el fondo
+            contentColor = Color.White // Aseguramos que el contenido general sea blanco
+        ) { paddingValues ->
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .padding(top = 16.dp, bottom = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .fillMaxSize()
+                    .padding(paddingValues)
             ) {
-
-                Spacer(modifier = Modifier.width(8.dp))
-
-                // Campo de Búsqueda (Ocupa el espacio restante)
-                OutlinedTextField(
-                    value = currentQuery,
-                    onValueChange = onQueryChanged,
-                    placeholder = { Text("Buscar playlists en Spotify") },
-                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                    singleLine = true,
-                    shape = CircleShape,
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = MaterialTheme.colorScheme.primary,
-                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                    ),
+                // --- Barra de Búsqueda Minimalista ---
+                Row(
                     modifier = Modifier
-                        .weight(1f) // Esto permite que el TextField ocupe el espacio disponible
-                        .heightIn(min = 50.dp)
-                )
-            }
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .padding(top = 16.dp, bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // Campo de Búsqueda
+                    OutlinedTextField(
+                        value = currentQuery,
+                        onValueChange = onQueryChanged,
+                        placeholder = { Text("Buscar playlists en Spotify", color = Color.LightGray) },
+                        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = Color.LightGray) },
+                        singleLine = true,
+                        shape = CircleShape,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            // 🛑 CAMBIO: Color del foco (ElegantBrown)
+                            focusedBorderColor = AppBackground, // Asumimos ElegantBrown mapeado a primary
+                            unfocusedBorderColor = Color(0xFF555555), // Gris oscuro para borde no enfocado
+                            cursorColor = MaterialTheme.colorScheme.primary,
+                            focusedTextColor = Color.Black,
+                            unfocusedTextColor = Color.Black,
+                            focusedContainerColor = Color(0xFFFFFFFF), // Fondo oscuro para el campo de texto
+                            unfocusedContainerColor = Color(0xFFFFFFFF),
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 50.dp)
+                    )
+                }
 
-            // --- Contenido Principal (Indicadores de Estado / Lista de Resultados) ---
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp) // Padding horizontal para el contenido
-            ) {
-                when {
-                    isLoading -> {
-                        // Muestra el spinner si está cargando
-                        Box(modifier = Modifier.fillMaxWidth().padding(top = 32.dp), contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator()
+                // --- Contenido Principal (Indicadores de Estado / Lista de Resultados) ---
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                ) {
+                    when {
+                        isLoading -> {
+                            Box(modifier = Modifier.fillMaxWidth().padding(top = 32.dp), contentAlignment = Alignment.Center) {
+                                CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                            }
                         }
-                    }
-                    error != null -> {
-                        // Muestra el error
-                        Text(
-                            text = "Error: $error",
-                            color = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.padding(top = 16.dp)
-                        )
-                    }
-                    playlists.isEmpty() && currentQuery.isNotBlank() && !isLoading -> {
-                        // Muestra mensaje si no hay resultados
-                        Text(
-                            text = "No se encontraron resultados para '$currentQuery'.",
-                            modifier = Modifier.padding(top = 16.dp)
-                        )
-                    }
-                    playlists.isEmpty() && currentQuery.isBlank() -> {
-                        // Mensaje de inicio
-                        Text(
-                            text = "Empieza a escribir para buscar playlists de danza en Spotify o desliza para ver las playlists de las clases públicas.",
-                            modifier = Modifier.padding(top = 16.dp)
-                        )
-                    }
-                    else -> {
-                        // Título para Playlists de Clases
-                        if (currentQuery.isBlank()) {
+                        error != null -> {
                             Text(
-                                text = "Playlists Destacadas de Clases Públicas",
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
+                                text = "Error: $error",
+                                color = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.padding(top = 16.dp)
                             )
                         }
-
-                        // Lista de Resultados
-                        LazyColumn(
-                            contentPadding = PaddingValues(top = 8.dp),
-                            modifier = Modifier.fillMaxSize().padding(horizontal = 0.dp)
-                        ) {
-                            items(playlists) { playlist ->
-                                // PASAR LA ACCIÓN AL ITEM
-                                PlaylistListItem(
-                                    playlist = playlist,
-                                    onPlaylistClicked = onPlaylistClicked // Pasa el callback
+                        playlists.isEmpty() && currentQuery.isNotBlank() && !isLoading -> {
+                            Text(
+                                text = "No se encontraron resultados para '$currentQuery'.",
+                                modifier = Modifier.padding(top = 16.dp),
+                                color = Color.LightGray
+                            )
+                        }
+                        playlists.isEmpty() && currentQuery.isBlank() -> {
+                            Text(
+                                text = "Empieza a escribir para buscar playlists de danza en Spotify.",
+                                modifier = Modifier.padding(top = 16.dp),
+                                color = Color.LightGray
+                            )
+                        }
+                        else -> {
+                            // Título para Playlists de Clases
+                            if (currentQuery.isBlank()) {
+                                Text(
+                                    text = "Playlists Destacadas",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color.White,
+                                    modifier = Modifier.padding(top = 8.dp, bottom = 12.dp)
                                 )
-                                Spacer(modifier = Modifier.height(12.dp))
+                            }
+
+                            // Lista de Resultados con las tarjetas Modernas
+                            LazyColumn(
+                                contentPadding = PaddingValues(bottom = 16.dp),
+                                modifier = Modifier.fillMaxSize()
+                            ) {
+                                items(playlists.chunked(2)) { pair ->
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(bottom = 16.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        pair.forEach { playlist ->
+                                            ModernPlaylistCard(
+                                                playlist = playlist,
+                                                onPlaylistClicked = onPlaylistClicked,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            if (pair.size > 1 && playlist == pair.first()) {
+                                                Spacer(modifier = Modifier.width(16.dp))
+                                            }
+                                        }
+                                        if (pair.size == 1) {
+                                            Spacer(modifier = Modifier.weight(1f))
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -137,60 +185,63 @@ fun PlaylistScreen(
     }
 }
 
-// Mantenemos la función PlaylistListItem moderna y sin cambios
+
+/**
+ * Tarjeta de Diseño Minimalista y Moderno (Estilo Grid 2xN)
+ */
 @Composable
-fun PlaylistListItem(
+fun ModernPlaylistCard(
     playlist: Playlist,
-    onPlaylistClicked: (String) -> Unit // Recibirá el URI de la playlist
+    onPlaylistClicked: (String) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onPlaylistClicked(playlist.externalUrl) } // Llama al nuevo callback con el URI
-            .clip(RoundedCornerShape(12.dp)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .clickable { onPlaylistClicked(playlist.externalUrl) },
+        shape = RoundedCornerShape(12.dp),
+        // 🛑 CAMBIO: Fondo de la Card a Blanco
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
     ) {
-        Row(
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(8.dp)
+                .fillMaxWidth(),
+            horizontalAlignment = Alignment.Start
         ) {
-            // Imagen de la Playlist
+            // 1. Imagen Grande (Cuadrada)
             AsyncImage(
                 model = playlist.imageUrl,
                 contentDescription = "Portada de ${playlist.name}",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
-                    .size(60.dp)
+                    .fillMaxWidth()
+                    .aspectRatio(1f) // Lo hace cuadrado
                     .clip(RoundedCornerShape(8.dp))
             )
-            Spacer(modifier = Modifier.width(16.dp))
 
-            // Información
-            Column(
-                modifier = Modifier.weight(1f)
-            ) {
-                Text(
-                    text = playlist.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = "${playlist.tracksCount} canciones",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 2.dp)
-                )
-            }
-            // Icono de flecha
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                contentDescription = "Abrir playlist",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 8.dp)
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // 2. Título
+            Text(
+                text = playlist.name,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Start,
+                color = Color.Black, // Aseguramos texto negro sobre fondo blanco
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            // 3. Subtítulo
+            Text(
+                text = "${playlist.tracksCount} canciones",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }

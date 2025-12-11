@@ -69,6 +69,7 @@ fun FavoritesScreen(
     navController: NavController,
     favoriteClassIds: Set<String>,
     onToggleFavorite: (String) -> Unit,
+    onDeleteClass: (String) -> Unit,
     classRepository: ClassRepository,
     profileRepository: ProfileRepository
 ) {
@@ -150,15 +151,17 @@ fun FavoritesScreen(
                     onClose = { showBottomSheet = false },
                     isFavorite = favoriteClassIds.contains(selectedClass!!.id),
                     onToggleFavorite = {
-                        val classId = selectedClass!!.id ?: ""
-                        if (classId.isNotEmpty()) {
-                            onToggleFavorite(classId)
-                        }
+                        val id = selectedClass!!.id
+                        if (id != null) onToggleFavorite(id)
                     },
                     publisherId = selectedClass!!.publisherId,
                     publisherUsername = selectedClass!!.publisherUsername,
                     publisherImageUrl = selectedClass!!.publisherImageUrl,
-                    onPublisherClick = { id -> navController.navigate("public_profile/$id") }
+                    onPublisherClick = { id -> navController.navigate("public_profile/$id") },
+                    onDeleteClass = { id ->
+                        onDeleteClass(id) // Llama al callback recibido (del VM)
+                        showBottomSheet = false // Cierra el detalle tras el borrado
+                    }
                 )
             }
         }

@@ -6,7 +6,6 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.danceconnectapp.data.repository.ProfileRepository
-import com.example.danceconnectapp.ui.screens.ClassPost
 import com.example.danceconnectapp.ui.screens.UserProfile
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -31,39 +30,38 @@ class ProfileViewModel(
         private set
 
 
-    // 🔥 Cargar perfil (propio o de otro usuario)
-    fun loadProfile(userId: String? = null) {
+    // 🔥 Cargar perfil PROPIO (Incluye clases publicadas)
+    // Ya no acepta userId ni tiene lógica condicional.
+    // ProfileViewModel.kt
+    // 🔥 Cargar perfil PROPIO (Incluye clases publicadas)
+    fun loadProfile() {
         viewModelScope.launch {
             loading = true
             error = null
 
-            val profileResult = profileRepository.getProfileById(userId)
-            val classesResult = if (userId == null)
-                profileRepository.getPublishedClasses()
-            else
-                Result.success(emptyList()) // Si es otro usuario
+            val profileResult = profileRepository.getProfileById(null)
+            // classesResult ahora devuelve List<DanceClass>
+            val classesResult = profileRepository.getPublishedClasses()
 
             profileResult.onSuccess { userProfile ->
 
                 val rawClasses = classesResult.getOrDefault(emptyList())
 
-                // Filtrar clases sin ID
+                // Filtrar clases sin ID (rawClasses es List<DanceClass>)
                 val validClasses = rawClasses.filter { !it.id.isNullOrEmpty() }
 
-                // Mapear a ClassPost
-                val mappedPosts = validClasses.map {
-                    ClassPost(
-                        id = it.id!!,
-                        title = it.title,
-                        style = it.style,
-                        imageUrl = it.imageUrl
-                    )
-                }
+                // 🔥 CORRECCIÓN: Usamos List<DanceClass> directamente.
+                val publishedClasses = validClasses // 👈 Ya no se necesita mapeo a ClassPost
+
+                // 🚀 ESTO ES IMPORTANTE: Actualizar el StateFlow para la navegación (user.id)
+                _user.value = userProfile.copy(
+                    posts = publishedClasses, // posts usa List<DanceClass>
+                    postCount = publishedClasses.size
+                )
 
                 val finalProfile = userProfile.copy(
-                    posts = mappedPosts,
-                    postCount = mappedPosts.size,
-                    isOwnProfile = if (userId == null) true else userProfile.isOwnProfile
+                    posts = publishedClasses, // posts usa List<DanceClass>
+                    postCount = publishedClasses.size,
                 )
 
                 profile = finalProfile
@@ -75,7 +73,6 @@ class ProfileViewModel(
             loading = false
         }
     }
-
 
     // 🔥 Cargar SOLO la info base del perfil (usado en Home o Header)
     fun loadUserProfile() {
@@ -95,7 +92,7 @@ class ProfileViewModel(
     fun toggleFollow() {
         val currentProfile = profile ?: return
 
-        if (currentProfile.isOwnProfile) return
+        //if (currentProfile.isOwnProfile) return
 
         viewModelScope.launch {
             val isFollowing = currentProfile.isFollowing

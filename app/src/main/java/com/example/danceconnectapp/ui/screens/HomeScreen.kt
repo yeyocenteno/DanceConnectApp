@@ -110,7 +110,10 @@ fun HomeScreen(
     onPlaylistClick: () -> Unit,
     favoriteClassIds: Set<String>,
     onToggleFavorite: (String) -> Unit,
-    navController: NavController
+    navController: NavController,
+    onPublisherClick: (String) -> Unit,
+    onLogoutClick: () -> Unit,
+    onSearchUsersClick: () -> Unit
 ) {
     if (isLoading) {
         // Muestra un indicador de carga centrado
@@ -137,7 +140,7 @@ fun HomeScreen(
         var showNotificationsPanel by remember { mutableStateOf(false) }
         // Cargamos datos mock
         val notifications = remember { getMockNotifications() }
-
+        var showLogoutDialog by remember { mutableStateOf(false) }
         // Estado para controlar qué clase se seleccionó para ver detalles
         var selectedClass by remember { mutableStateOf<DanceClass?>(null) }
         // Estado para controlar la visibilidad del BottomSheet
@@ -370,14 +373,16 @@ fun HomeScreen(
                         Divider(modifier = Modifier.padding(vertical = 12.dp, horizontal = 16.dp))
 
                         // --- 3. OPCIONES ADICIONALES ---
-                        val moreOptions = listOf("Configuración", "Seguridad", "Ayuda", "Conócenos", "Cerrar sesión")
+                        val moreOptions = listOf("Configuración", "Busqueda", "Conócenos", "Cerrar sesión")
                         val optionIcons = mapOf(
                             "Configuración" to Icons.Filled.Settings,
-                            "Seguridad" to Icons.Filled.Lock,
-                            "Ayuda" to Icons.Filled.Help,
+                            "Busqueda" to Icons.Filled.Search,
                             "Conócenos" to Icons.Filled.Info,
                             "Cerrar sesión" to Icons.Filled.ExitToApp,
                         )
+
+                        // Obtenemos el contexto aquí para la Intent
+                        val context = LocalContext.current
 
                         moreOptions.forEach { option ->
                             NavigationDrawerItem(
@@ -398,7 +403,31 @@ fun HomeScreen(
                                 selected = false,
                                 onClick = {
                                     scope.launch { drawerState.close() }
-                                    // Aquí pondrías la lógica de navegación para cada opción
+                                    // AQUÍ ESTÁ LA NUEVA LÓGICA DE NAVEGACIÓN
+                                    when (option) {
+                                        "Busqueda" -> {
+                                            onSearchUsersClick() // Llama al callback para navegar a la pantalla de búsqueda
+                                        }
+                                        "Conócenos" -> {
+                                            val instagramUri = Uri.parse("https://www.instagram.com/yeyocenteno")
+                                            val intent = Intent(Intent.ACTION_VIEW, instagramUri)
+                                            try {
+                                                context.startActivity(intent)
+                                            } catch (e: Exception) {
+                                                Log.e("DRAWER_NAVIGATION", "No se pudo abrir Instagram: $e")
+                                            }
+                                        }
+                                        // 🔥 LÓGICA DE CERRAR SESIÓN
+                                        "Cerrar sesión" -> {
+                                            showLogoutDialog = true // Muestra el diálogo de confirmación
+                                        }
+                                        // Aquí pondrías la lógica de navegación para las otras opciones (ej: Configuración)
+                                        // "Configuración" -> navController.navigate("settings_route")
+                                        // "Cerrar sesión" -> homeViewModel.logout()
+                                        else -> {
+                                            // Lógica para otras opciones o dejar vacío si no implementado
+                                        }
+                                    }
                                 },
                                 modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
                                 colors = NavigationDrawerItemDefaults.colors(
@@ -655,7 +684,14 @@ fun HomeScreen(
                                         publisherId = danceClass.publisherId,
                                         publisherUsername = danceClass.publisherUsername,
                                         publisherImageUrl = danceClass.publisherImageUrl,
-                                        onPublisherClick = { id -> navController.navigate("public_profile/$id") }
+                                        onPublisherClick = onPublisherClick,
+                                        onDeleteClass = { classId ->
+                                            // 1. Ejecuta la función de borrado del ViewModel
+                                            homeViewModel.deleteClass(classId)
+                                            // 2. Cierra la ventana modal
+                                            showBottomSheet = false
+                                            // 3. Opcional: Mostrar un Toast de éxito (lo manejaría el VM o se podría agregar aquí)
+                                        }
                                     )
                                 }
                             } else {
@@ -703,12 +739,63 @@ fun HomeScreen(
                 }
             }
         )
+        if (showLogoutDialog) {
+            MinimalLogoutConfirmationDialog(
+                onDismiss = { showLogoutDialog = false },
+                onConfirm = {
+                    showLogoutDialog = false
+                    // Lógica real de cerrar sesión
+                    //homeViewModel.logout() // 🚨 ASUME que tienes un método logout() en HomeViewModel
+                    Log.d("LOGOUT", "Usuario ha confirmado cerrar sesión.")
+                }
+            )
+        }
     } // Cierre del else de isLoading
 }
 
 
-// Asumo que tienes un color ElegantBrown definido (Color(0xFF6D4C41))
-
+// 🔥 NUEVO COMPOSABLE PARA EL DIÁLOGO MINIMALISTA
+@Composable
+fun MinimalLogoutConfirmationDialog(
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Color.White,
+        shape = RoundedCornerShape(12.dp),
+        title = {
+            Text(
+                "¿Cerrar Sesión?",
+                fontWeight = FontWeight.Bold,
+                color = ElegantBrown,
+                fontSize = 20.sp
+            )
+        },
+        text = {
+            Text(
+                "Estás a punto de cerrar tu sesión. ¿Quieres confirmar?",
+                color = Color.DarkGray
+            )
+        },
+        confirmButton = {
+            TextButton(
+                onClick = onConfirm,
+                colors = ButtonDefaults.textButtonColors(contentColor = Color.Red)
+            ) {
+                Text("Cerrar Sesión", fontWeight = FontWeight.SemiBold)
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                colors = ButtonDefaults.textButtonColors(contentColor = ElegantBrown)
+            ) {
+                Text("Cancelar")
+            }
+        }
+    )
+}
 @Composable
 fun FullScreenImageDialog(
     imageUrl: String,

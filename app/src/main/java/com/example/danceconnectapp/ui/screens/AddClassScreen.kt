@@ -117,7 +117,7 @@ fun AddClassScreen(
     val mockPublisherImageUrl = "https://picsum.photos/50/50?random=1"
 
     val allStyleOptions = DanceStyles.all
-    val allDifficultyOptions = listOf("Principiante", "Intermedio", "Avanzado", "MasterClass")
+    val allDifficultyOptions = listOf("Principiante", "Intermedio", "Avanzado", "MasterClass","Nivel Abierto", "Showcase / Evento", "No aplica")
 
     // Lógica del DatePicker (Igual que antes)
     val dateDialogState = rememberDatePickerState(initialSelectedDateMillis = System.currentTimeMillis())

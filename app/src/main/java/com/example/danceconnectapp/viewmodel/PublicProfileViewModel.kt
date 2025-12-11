@@ -1,5 +1,6 @@
 package com.example.danceconnectapp.viewmodel
 
+import android.util.Log
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -40,19 +41,47 @@ class PublicProfileViewModel(
         }
     }
 
+    // PublicProfileViewModel.kt
+
+    // PublicProfileViewModel.kt (función toggleFollow)
+
     fun toggleFollow(userId: String) {
+        val currentProfile = profile ?: return
+
+        // 2. Determinar el estado antes del cambio
+        val wasFollowing = currentProfile.isFollowing
+
+        // 3. 🚀 ACTUALIZACIÓN OPTIMISTA (se mantiene)
+        profile = currentProfile.copy(
+            isFollowing = !wasFollowing,
+            followerCount =
+                if (wasFollowing) currentProfile.followerCount - 1
+                else currentProfile.followerCount + 1
+        )
+
         viewModelScope.launch {
             try {
-                val response = api.toggleFollowUser(userId)
-                if (response.isSuccessful) {
-                    profile = profile?.copy(
-                        isFollowing = !profile!!.isFollowing,
-                        followerCount =
-                            if (profile!!.isFollowing) profile!!.followerCount - 1
-                            else profile!!.followerCount + 1
-                    )
+                // 4. Llamada al backend basada en el estado ANTES del cambio
+                val response = if (wasFollowing) {
+                    api.unfollowUser(userId) // 👈 USAR DELETE para dejar de seguir
+                } else {
+                    api.followUser(userId) // 👈 USAR POST para seguir
                 }
-            } catch (_: Exception) { }
+
+                if (!response.isSuccessful) {
+                    // 5. Reversión si la API falla
+                    profile = currentProfile
+                    val code = response.code()
+                    Log.e("FOLLOW_ERROR", "Error $code: ${response.message()}")
+                    error = "Fallo al actualizar el seguimiento. Código: $code" // Mostrar el código de error
+                }
+                // Si es successful, el estado optimista se mantiene.
+
+            } catch (e: Exception) {
+                // 5. Reversión si hay una excepción de red
+                profile = currentProfile
+                error = "Error de red al actualizar: ${e.message}"
+            }
         }
     }
 }
