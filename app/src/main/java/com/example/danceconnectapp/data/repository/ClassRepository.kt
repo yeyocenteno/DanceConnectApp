@@ -1,5 +1,6 @@
 package com.example.danceconnectapp.data.repository
 
+import android.util.Log
 import com.example.danceconnectapp.data.local.UserPrefs
 import com.example.danceconnectapp.data.model.DanceClass
 import com.example.danceconnectapp.data.remote.ApiService
@@ -36,10 +37,18 @@ class ClassRepository(
 
     suspend fun saveClass(newClass: DanceClass): Result<Unit> {
         return try {
-            // Llama al endpoint POST /classes
-            api.saveClass(newClass)
-            Result.success(Unit)
+            Log.d("ClassRepo", "Llamando POST classes con title=${newClass.title}, publisherId=${newClass.publisherId}, username=${newClass.publisherUsername}")
+            val response = api.saveClass(newClass)
+            Log.d("ClassRepo", "Respuesta POST classes: code=${response.code()}, successful=${response.isSuccessful}")
+            if (response.isSuccessful) {
+                Result.success(Unit)
+            } else {
+                val errBody = response.errorBody()?.string()
+                Log.e("ClassRepo", "Error POST /classes: ${response.code()} - $errBody")
+                Result.failure(Exception("HTTP ${response.code()}: ${errBody ?: "Error al guardar"}"))
+            }
         } catch (e: Exception) {
+            Log.e("ClassRepo", "Excepción al guardar clase", e)
             Result.failure(e)
         }
     }

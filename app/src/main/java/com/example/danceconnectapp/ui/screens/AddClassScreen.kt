@@ -1,35 +1,37 @@
 package com.example.danceconnectapp.ui.screens
 
-import android.R
 import android.content.Context
 import android.net.Uri
+import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.items // ¡Esta es la crucial!
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddAPhoto
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -48,7 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import coil.compose.rememberAsyncImagePainter
-import com.example.danceconnectapp.data.DanceStyles
+import com.example.danceconnectapp.data.ArtDisciplines
 import com.example.danceconnectapp.data.model.DanceClass
 import com.example.danceconnectapp.ui.theme.AlmostBlack
 import com.example.danceconnectapp.ui.theme.AppBackground
@@ -59,18 +61,28 @@ import com.example.danceconnectapp.ui.theme.SpotifyGreen
 import com.example.danceconnectapp.ui.theme.WhiteCard
 import com.yalantis.ucrop.UCrop
 import java.io.File
-// 🔥 CAMBIO IMPORTANTE: Usamos java.util.Date en lugar de java.sql.Date
-import java.util.Date
 import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 import java.util.concurrent.TimeUnit
-import android.util.Log
 
 enum class AspectRatioOption(val label: String, val x: Float, val y: Float) {
     SQUARE("1:1", 1f, 1f),
     STANDARD("3:4", 3f, 4f),
     WIDE("9:16", 9f, 16f),
     FREE("Libre", 0f, 0f) // 0f indica modo libre
+}
+
+private fun formatTimeMinutes(hour: Int, minute: Int): String =
+    String.format(Locale.US, "%02d:%02d", hour, minute)
+
+private fun timeToMinutes(hhMm: String?): Int? {
+    if (hhMm.isNullOrBlank()) return null
+    val parts = hhMm.split(":")
+    if (parts.size != 2) return null
+    val h = parts[0].toIntOrNull() ?: return null
+    val m = parts[1].toIntOrNull() ?: return null
+    return h * 60 + m
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -80,7 +92,6 @@ fun AddClassScreen(
     onClassCreated: (DanceClass) -> Unit
 ) {
     // 1. Estados de control del flujo
-    // 🔥 CAMBIO: Eliminamos el paso CROP_IMAGE, vamos directo a FILL_DETAILS
     var currentStep by remember { mutableStateOf(ClassCreationStep.SELECT_IMAGE) }
 
     BackHandler {
@@ -96,30 +107,60 @@ fun AddClassScreen(
     val imagePlaceholder = "https://picsum.photos/400/300"
 
     var title by remember { mutableStateOf("") }
-    var style by remember { mutableStateOf(DanceStyles.all.firstOrNull() ?: "") }
+    // Disciplina obligatoria y subdisciplina opcional
+    var selectedDiscipline by remember { mutableStateOf(ArtDisciplines.all.firstOrNull()?.name ?: "") }
+    var selectedSubdiscipline by remember { mutableStateOf<String?>(null) }
+
     var difficulty by remember { mutableStateOf("") }
     var instructor by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
     var spotifyUrl by remember { mutableStateOf("") }
     var selectedDate by remember { mutableStateOf<Date?>(null) }
 
-    // 🔥 NUEVOS ESTADOS REQUERIDOS POR EL MODELO
-    var time by remember { mutableStateOf("20:00") } // Hora
-    var locationName by remember { mutableStateOf("") } // location
-    var address by remember { mutableStateOf("") } // address
-    var capacity by remember { mutableStateOf("30") } // capacity (String para TextField)
-    var price by remember { mutableStateOf("100.00") } // price (String para TextField)
-    var currency by remember { mutableStateOf("MXN") } // currency
+    // Horario opcional (en configuración avanzada): solo inicio o inicio y fin
+    var startTime by remember { mutableStateOf<String?>(null) }
+    var endTime by remember { mutableStateOf<String?>(null) }
+
+    var locationName by remember { mutableStateOf("") }
+    var address by remember { mutableStateOf("") }
+    var capacity by remember { mutableStateOf("30") }
+    var price by remember { mutableStateOf("100.00") }
+    var currency by remember { mutableStateOf("MXN") }
 
     // 🔥 MOCK DATA temporal para el publicador (debe venir del usuario logueado)
     val mockPublisherId = "user_12345"
     val mockPublisherUsername = "@tu_usuario_actual"
     val mockPublisherImageUrl = "https://picsum.photos/50/50?random=1"
 
-    val allStyleOptions = DanceStyles.all
-    val allDifficultyOptions = listOf("Principiante", "Intermedio", "Avanzado", "MasterClass","Nivel Abierto", "Showcase / Evento", "No aplica")
+    val allDisciplineOptions = remember { ArtDisciplines.all.map { it.name } }
+    val currentDisciplineObj = remember(selectedDiscipline) {
+        ArtDisciplines.findByName(selectedDiscipline)
+    }
+    val subdisciplineOptions = remember(currentDisciplineObj) {
+        currentDisciplineObj?.subdisciplines.orEmpty()
+    }
+    val allDifficultyOptions = listOf(
+        "Principiante",
+        "Intermedio",
+        "Avanzado",
+        "MasterClass",
+        "Nivel Abierto",
+        "Showcase / Evento",
+        "No aplica"
+    )
 
-    // Lógica del DatePicker (Igual que antes)
+    // Validación de horario: solo aplica si se indica hora de fin
+    val isTimeRangeValid = remember(startTime, endTime) {
+        val startMin = timeToMinutes(startTime)
+        val endMin = timeToMinutes(endTime)
+        if (endMin != null && startMin != null) {
+            endMin >= startMin
+        } else {
+            true
+        }
+    }
+
+    // DatePicker
     val dateDialogState = rememberDatePickerState(initialSelectedDateMillis = System.currentTimeMillis())
     var showDatePicker by remember { mutableStateOf(false) }
 
@@ -138,28 +179,80 @@ fun AddClassScreen(
         ) { DatePicker(state = dateDialogState) }
     }
 
-    // ... dentro de AddClassScreen(...)
+    // TimePickers para hora de inicio y hora de fin (opcionales)
+    var showStartTimePicker by remember { mutableStateOf(false) }
+    var showEndTimePicker by remember { mutableStateOf(false) }
+
+    if (showStartTimePicker) {
+        val initialParts = startTime?.split(":")
+        val startState = rememberTimePickerState(
+            initialHour = initialParts?.getOrNull(0)?.toIntOrNull() ?: 18,
+            initialMinute = initialParts?.getOrNull(1)?.toIntOrNull() ?: 0,
+            is24Hour = true
+        )
+        AlertDialog(
+            onDismissRequest = { showStartTimePicker = false },
+            title = { Text("Hora de inicio (opcional)") },
+            text = { TimePicker(state = startState) },
+            confirmButton = {
+                TextButton(onClick = {
+                    startTime = formatTimeMinutes(startState.hour, startState.minute)
+                    showStartTimePicker = false
+                }) { Text("Aceptar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showStartTimePicker = false }) { Text("Cancelar") }
+            }
+        )
+    }
+
+    if (showEndTimePicker) {
+        val initialParts = (endTime ?: startTime)?.split(":")
+        val endState = rememberTimePickerState(
+            initialHour = initialParts?.getOrNull(0)?.toIntOrNull() ?: 20,
+            initialMinute = initialParts?.getOrNull(1)?.toIntOrNull() ?: 0,
+            is24Hour = true
+        )
+        AlertDialog(
+            onDismissRequest = { showEndTimePicker = false },
+            title = { Text("Hora de fin (opcional)") },
+            text = { TimePicker(state = endState) },
+            confirmButton = {
+                TextButton(onClick = {
+                    endTime = formatTimeMinutes(endState.hour, endState.minute)
+                    showEndTimePicker = false
+                }) { Text("Aceptar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showEndTimePicker = false }) { Text("Cancelar") }
+            }
+        )
+    }
 
     val handleSave = fun() {
-        // ⭐️ PUNTO DE CONTROL 1: Confirmar que la función se ejecuta
         Log.d("AddClass", "Click en Publicar Clase detectado.")
-        // Validación mínima
-        if (title.isBlank() || style.isBlank() || difficulty.isBlank() || selectedDate == null) return
-
-        // ⭐️ PUNTO DE CONTROL 2: Confirmar si la validación está fallando
-        Log.e("AddClass", "VALIDACIÓN FALLIDA. Falta un campo obligatorio.")
-        // Opcional: Mostrar un Toast temporal para el desarrollador
-        // Toast.makeText(context, "Fallo de validación", Toast.LENGTH_SHORT).show()
-
+        if (
+            title.isBlank() ||
+            selectedDiscipline.isBlank() ||
+            difficulty.isBlank() ||
+            selectedDate == null ||
+            !isTimeRangeValid
+        ) {
+            Log.e("AddClass", "VALIDACIÓN FALLIDA. Revisa campos obligatorios o rango horario.")
+            return
+        }
+        Log.d("AddClass", "Validación OK. Enviando clase...")
 
         val backendDateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
         val dateString = backendDateFormat.format(selectedDate!!)
         val publishDateString = backendDateFormat.format(Date())
 
+        val resolvedStyle = selectedSubdiscipline ?: selectedDiscipline
+
         val newClass = DanceClass(
             id = "",
             title = title,
-            style = style,
+            style = resolvedStyle,
             difficulty = difficulty,
             date = dateString,
             imageUrl = selectedImageUri?.toString() ?: imagePlaceholder,
@@ -175,22 +268,26 @@ fun AddClassScreen(
             spotifyPlaylistUrl = spotifyUrl.ifBlank { null },
             publishDate = publishDateString,
 
-            // 💡 CAMPOS ADICIONALES IMPORTANTES (Usando estados y conversiones)
-            time = time,
+            // 💡 CAMPOS ADICIONALES IMPORTANTES
+            time = startTime ?: "",
             location = locationName,
             address = address,
-            capacity = capacity.toIntOrNull() ?: 30, // Conversion segura
-            price = price.toDoubleOrNull() ?: 0.0, // Conversion segura
+            capacity = capacity.toIntOrNull() ?: 30,
+            price = price.toDoubleOrNull() ?: 0.0,
             currency = currency,
 
-            // Usando valores por defecto si no se implementa el campo en UI
+            // 🎨 DISCIPLINA, SUBDISCIPLINA Y HORARIO OPCIONAL
+            discipline = selectedDiscipline,
+            subdiscipline = selectedSubdiscipline,
+            startTime = startTime,
+            endTime = endTime,
+
             currentAttendees = 0,
             isAvailable = true,
             totalFavorites = 0
         )
         onClassCreated(newClass)
     }
-
 
     Scaffold(
         topBar = {
@@ -218,39 +315,63 @@ fun AddClassScreen(
                     ImageSelectionAndCropStep(
                         initialImageUri = selectedImageUri,
                         onImageReady = { uri ->
-                            // 🔥 Al terminar de recortar, guardamos la URI y vamos a detalles
                             selectedImageUri = uri
                             currentStep = ClassCreationStep.FILL_DETAILS
                         },
                         onBack = onDismiss
                     )
                 }
-                // ELIMINADO: ClassCreationStep.CROP_IMAGE
+
                 ClassCreationStep.FILL_DETAILS -> {
                     DetailsFormStep(
-                        // 🔥 PARÁMETROS EXISTENTES
                         imageUri = selectedImageUri,
-                        title = title, onTitleChange = { title = it },
-                        style = style, onStyleChange = { style = it }, styleOptions = allStyleOptions,
-                        difficulty = difficulty, onDifficultyChange = { difficulty = it }, difficultyOptions = allDifficultyOptions,
-                        instructor = instructor, onInstructorChange = { instructor = it },
-                        description = description, onDescriptionChange = { description = it },
-                        spotifyUrl = spotifyUrl, onSpotifyUrlChange = { spotifyUrl = it },
+                        title = title,
+                        onTitleChange = { title = it },
+                        discipline = selectedDiscipline,
+                        onDisciplineChange = { newDisc ->
+                            selectedDiscipline = newDisc
+                            selectedSubdiscipline = null
+                        },
+                        disciplineOptions = allDisciplineOptions,
+                        subdiscipline = selectedSubdiscipline,
+                        onSubdisciplineChange = { selectedSubdiscipline = it },
+                        subdisciplineOptions = subdisciplineOptions,
+                        difficulty = difficulty,
+                        onDifficultyChange = { difficulty = it },
+                        difficultyOptions = allDifficultyOptions,
+                        instructor = instructor,
+                        onInstructorChange = { instructor = it },
+                        description = description,
+                        onDescriptionChange = { description = it },
+                        spotifyUrl = spotifyUrl,
+                        onSpotifyUrlChange = { spotifyUrl = it },
                         selectedDate = selectedDate,
                         onDateClick = { showDatePicker = true },
                         onSave = handleSave,
-                        onBack = { currentStep = ClassCreationStep.SELECT_IMAGE }, // Vuelve a la selección de imagen
-
-                        // 🚀 NUEVOS PARÁMETROS AGREGADOS (Hora, Ubicación, Precio, etc.)
-                        time = time, onTimeChange = { time = it },
-                        locationName = locationName, onLocationNameChange = { locationName = it },
-                        address = address, onAddressChange = { address = it },
-                        capacity = capacity, onCapacityChange = { capacity = it },
-                        price = price, onPriceChange = { price = it },
-                        currency = currency, onCurrencyChange = { currency = it }
+                        onBack = { currentStep = ClassCreationStep.SELECT_IMAGE },
+                        startTime = startTime,
+                        endTime = endTime,
+                        isTimeRangeValid = isTimeRangeValid,
+                        onStartTimeClick = { showStartTimePicker = true },
+                        onEndTimeClick = { showEndTimePicker = true },
+                        onClearTimeClick = {
+                            startTime = null
+                            endTime = null
+                        },
+                        locationName = locationName,
+                        onLocationNameChange = { locationName = it },
+                        address = address,
+                        onAddressChange = { address = it },
+                        capacity = capacity,
+                        onCapacityChange = { capacity = it },
+                        price = price,
+                        onPriceChange = { price = it },
+                        currency = currency,
+                        onCurrencyChange = { currency = it }
                     )
                 }
-                else -> {} // Por seguridad
+
+                else -> {}
             }
         }
     }
@@ -259,68 +380,48 @@ fun AddClassScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ImageSelectionAndCropStep(
-    onImageReady: (Uri) -> Unit, // Callback cuando ya está recortada
+    onImageReady: (Uri) -> Unit,
     onBack: () -> Unit,
     initialImageUri: Uri? = null
 ) {
     val context = LocalContext.current
     var currentDisplayUri by remember { mutableStateOf(initialImageUri) }
 
-    // 1. Launcher de uCrop (El segundo paso automático)
     val cropLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
     ) { result ->
-        if (result.resultCode == -1 && result.data != null) { // RESULT_OK
+        if (result.resultCode == -1 && result.data != null) {
             val resultUri = UCrop.getOutput(result.data!!)
             resultUri?.let {
                 currentDisplayUri = it
-                onImageReady(it) // 🔥 ¡Listo! Pasamos al siguiente paso del formulario
+                onImageReady(it)
             }
         }
-        // Si el usuario cancela el recorte, simplemente nos quedamos en la pantalla de selección
     }
 
-    // 2. Launcher de Galería (El primer paso)
     val galleryLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { sourceUri: Uri? ->
         sourceUri?.let { uri ->
-            // 🔥 TRUCO: En lugar de guardar la URI y mostrarla, lanzamos uCrop INMEDIATAMENTE
             val destinationFileName = "cropped_${System.currentTimeMillis()}.jpg"
             val destinationUri = getTempUri(context, destinationFileName)
 
             val options = UCrop.Options().apply {
-                // 1. Color de la Barra donde dice "Edit Photo" (Tu café elegante)
                 setToolbarColor(ElegantBrown.toArgb())
-
-                // 🔥 2. EL TRUCO DEL MARGEN SUPERIOR:
-                // En lugar de ponerla café, la ponemos del color de fondo o Negro.
-                // Esto crea una franja visual arriba que separa el Toolbar del borde físico.
-                // Si usas AppBackground (gris claro), asegúrate que se vea bien, si no usa Color.Black.toArgb()
                 setStatusBarColor(Color.Black.toArgb())
-
-                // Color del texto y botones de la Toolbar (Blanco para contraste)
                 setToolbarWidgetColor(WhiteCard.toArgb())
-
-                // Color de los controles activos (el texto naranja por defecto, ahora será café)
                 setActiveControlsWidgetColor(ElegantBrown.toArgb())
-
-                // Color de fondo del editor (usamos tu AppBackground)
                 setRootViewBackgroundColor(AppBackground.toArgb())
-                // 🔥 CONFIGURACIÓN CLAVE PARA "LIBRE POR DEFECTO" + OPCIONES
-                setFreeStyleCropEnabled(true) // Permite mover los bordes libremente
-
-                // Agregamos los botones de formato en la barra inferior de uCrop nativo
+                setFreeStyleCropEnabled(true)
                 setAspectRatioOptions(
-                    0, // Índice seleccionado por defecto (0 = el primero de la lista, o Libre si freestyle es true)
-                    com.yalantis.ucrop.model.AspectRatio("Libre", 0f, 0f), // Opción Libre (uCrop la ignora si freestyle es true, pero sirve de etiqueta)
+                    0,
+                    com.yalantis.ucrop.model.AspectRatio("Libre", 0f, 0f),
                     com.yalantis.ucrop.model.AspectRatio("1:1", 1f, 1f),
                     com.yalantis.ucrop.model.AspectRatio("3:4", 3f, 4f),
                     com.yalantis.ucrop.model.AspectRatio("9:16", 9f, 16f)
                 )
             }
 
-            // Iniciamos uCrop sin .withAspectRatio() fijo para respetar el FreeStyle
             val uCropIntent = UCrop.of(uri, destinationUri)
                 .withMaxResultSize(1080, 1080)
                 .withOptions(options)
@@ -330,19 +431,16 @@ fun ImageSelectionAndCropStep(
         }
     }
 
-    // --- INTERFAZ UI (Solo botón de galería y preview) ---
     Column(
         modifier = Modifier.fillMaxSize().background(AppBackground).padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-
-        // Tarjeta de Previsualización
         Card(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(300.dp)
                 .padding(vertical = 16.dp)
-                .clickable { galleryLauncher.launch("image/*") }, // Click en la carta abre galería también
+                .clickable { galleryLauncher.launch("image/*") },
             shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(containerColor = Color.White),
             elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
@@ -370,11 +468,10 @@ fun ImageSelectionAndCropStep(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Botón Principal
         Button(
             onClick = { galleryLauncher.launch("image/*") },
             modifier = Modifier.fillMaxWidth().height(50.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4E342E)), // Tu color ElegantBrown
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4E342E)),
             shape = RoundedCornerShape(12.dp)
         ) {
             Icon(Icons.Default.PhotoLibrary, contentDescription = null)
@@ -385,22 +482,13 @@ fun ImageSelectionAndCropStep(
         Spacer(modifier = Modifier.height(16.dp))
 
         if (currentDisplayUri != null) {
-            TextButton(onClick = {
-                // Opción de re-recortar la misma imagen si el usuario quiere corregir
-                // (Lanzamos cropLauncher de nuevo con la misma URI)
-                // Nota: Esto requiere guardar la 'originalUri' separada si quieres re-editar la original.
-                // Por simplicidad, aquí solo reabre la galería.
-                galleryLauncher.launch("image/*")
-            }) {
+            TextButton(onClick = { galleryLauncher.launch("image/*") }) {
                 Text("Cambiar Imagen", color = Color.Gray)
             }
         }
     }
 }
 
-// ... (ImageSelectionStep y ImageCropStep se quedan IGUAL, no los copio para ahorrar espacio) ...
-// --- 1. PASO DE SELECCIÓN DE IMAGEN (VERSION MODERNA Y FUNCIONAL) ---
-// REEMPLAZAMOS ImageSelectionStep CON EL CÓDIGO DE SelectImageScreen
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ImageSelectionStep(
@@ -408,31 +496,24 @@ fun ImageSelectionStep(
     onBack: () -> Unit,
     initialImageUri: Uri? = null
 ) {
-    // Estado para la imagen actual
     var currentImageUri by remember { mutableStateOf(initialImageUri) }
 
-    // Launcher de Galería
     val imagePickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
         uri?.let {
             currentImageUri = it
-            onImageSelected(it) // Llama al callback para avanzar al siguiente paso
+            onImageSelected(it)
         }
     }
 
-    // --- DATOS MOCK: Simulando imágenes de galería ---
     val mockGalleryUris = getMockGalleryUris()
 
-    // Se elimina el Scaffold para que se integre en la columna principal
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 16.dp) // Añadimos el padding aquí
-
+            .padding(horizontal = 16.dp)
     ) {
-
-        // --- VISOR DE IMAGEN SELECCIONADA (Moderno) ---
         Card(
             modifier = Modifier
                 .fillMaxWidth()
@@ -443,7 +524,6 @@ fun ImageSelectionStep(
             elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
         ) {
             Box(modifier = Modifier.fillMaxSize().clickable { imagePickerLauncher.launch("image/*") }, contentAlignment = Alignment.Center) {
-
                 val imagePainter = rememberAsyncImagePainter(
                     model = currentImageUri ?: "https://via.placeholder.com/600x400.png?text=Preview+Clase"
                 )
@@ -470,7 +550,6 @@ fun ImageSelectionStep(
             }
         }
 
-        // --- BOTÓN DE GALERÍA ---
         MinimalistActionButton(
             text = "Abrir Galería",
             icon = Icons.Default.PhotoLibrary,
@@ -483,7 +562,6 @@ fun ImageSelectionStep(
 
         Divider(color = Color.LightGray.copy(alpha = 0.5f))
 
-        // --- GALERÍA / SUGERENCIAS (MOCK) ---
         Text(
             "Imágenes sugeridas:",
             fontWeight = FontWeight.Bold,
@@ -496,7 +574,7 @@ fun ImageSelectionStep(
             contentPadding = PaddingValues(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.fillMaxWidth().heightIn(max = 200.dp) // Limita altura para scroll si es necesario
+            modifier = Modifier.fillMaxWidth().heightIn(max = 200.dp)
         ) {
             items(mockGalleryUris) { uri ->
                 Image(
@@ -507,7 +585,7 @@ fun ImageSelectionStep(
                         .clip(RoundedCornerShape(8.dp))
                         .clickable {
                             currentImageUri = uri
-                            onImageSelected(uri) // Selecciona y avanza
+                            onImageSelected(uri)
                         },
                     contentScale = ContentScale.Crop
                 )
@@ -516,10 +594,8 @@ fun ImageSelectionStep(
     }
 }
 
-// --- FUNCIÓN DE UTILIDAD PARA SIMULAR URIs DE GALERÍA ---
 @Composable
 private fun getMockGalleryUris(): List<Uri> {
-    // Usamos el Context para obtener un recurso y simular una Uri local
     val context = LocalContext.current
     return remember(Unit) {
         listOf(
@@ -529,13 +605,10 @@ private fun getMockGalleryUris(): List<Uri> {
             Uri.parse("android.resource://${context.packageName}/drawable/sample_image4"),
             Uri.parse("android.resource://${context.packageName}/drawable/sample_image5"),
             Uri.parse("android.resource://${context.packageName}/drawable/sample_image6"),
-            // Podrías añadir más aquí
         )
     }
-    // NOTA: Para que esto funcione en tu Preview, DEBES tener recursos llamados 'sample_imageX' en tu carpeta 'res/drawable'.
 }
 
-// --- COMPONENTE DE BOTÓN REUTILIZABLE MINIMALISTA ---
 @Composable
 fun MinimalistActionButton(
     text: String,
@@ -562,14 +635,12 @@ fun MinimalistActionButton(
     }
 }
 
-
 @Preview(showBackground = true)
 @Composable
 fun SelectImageScreenPreview() {
     ImageSelectionStep(
         onImageSelected = {},
         onBack = {},
-        // Simular una URI ya seleccionada
         initialImageUri = Uri.parse("https://via.placeholder.com/600x400.png?text=Clase+Inicial")
     )
 }
@@ -577,157 +648,192 @@ fun SelectImageScreenPreview() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DetailsFormStep(
-    // 🔥 NUEVO: Recibimos la URI de la imagen para mostrarla
     imageUri: Uri?,
-    title: String, onTitleChange: (String) -> Unit,
-    style: String, onStyleChange: (String) -> Unit, styleOptions: List<String>,
-    difficulty: String, onDifficultyChange: (String) -> Unit, difficultyOptions: List<String>,
-    instructor: String, onInstructorChange: (String) -> Unit,
-    description: String, onDescriptionChange: (String) -> Unit,
-    spotifyUrl: String, onSpotifyUrlChange: (String) -> Unit,
+    title: String,
+    onTitleChange: (String) -> Unit,
+    discipline: String,
+    onDisciplineChange: (String) -> Unit,
+    disciplineOptions: List<String>,
+    subdiscipline: String?,
+    onSubdisciplineChange: (String?) -> Unit,
+    subdisciplineOptions: List<String>,
+    difficulty: String,
+    onDifficultyChange: (String) -> Unit,
+    difficultyOptions: List<String>,
+    instructor: String,
+    onInstructorChange: (String) -> Unit,
+    description: String,
+    onDescriptionChange: (String) -> Unit,
+    spotifyUrl: String,
+    onSpotifyUrlChange: (String) -> Unit,
     selectedDate: Date?,
     onDateClick: () -> Unit,
     onSave: () -> Unit,
     onBack: () -> Unit,
-
-    // 🔥 NUEVOS PARÁMETROS AGREGADOS
-    time: String, onTimeChange: (String) -> Unit,
-    locationName: String, onLocationNameChange: (String) -> Unit,
-    address: String, onAddressChange: (String) -> Unit,
-    capacity: String, onCapacityChange: (String) -> Unit,
-    price: String, onPriceChange: (String) -> Unit,
-    currency: String, onCurrencyChange: (String) -> Unit
+    startTime: String?,
+    endTime: String?,
+    isTimeRangeValid: Boolean,
+    onStartTimeClick: () -> Unit,
+    onEndTimeClick: () -> Unit,
+    onClearTimeClick: () -> Unit,
+    locationName: String,
+    onLocationNameChange: (String) -> Unit,
+    address: String,
+    onAddressChange: (String) -> Unit,
+    capacity: String,
+    onCapacityChange: (String) -> Unit,
+    price: String,
+    onPriceChange: (String) -> Unit,
+    currency: String,
+    onCurrencyChange: (String) -> Unit
 ) {
-    var expandedStyle by remember { mutableStateOf(false) }
+    var expandedDiscipline by remember { mutableStateOf(false) }
     var expandedDifficulty by remember { mutableStateOf(false) }
     val dateFormatter = remember { SimpleDateFormat("EEEE, dd MMM yyyy", Locale("es", "ES")) }
     val dateText = remember(selectedDate) { selectedDate?.let { dateFormatter.format(it) } ?: "Seleccionar Fecha del Evento" }
     val uriHandler = LocalUriHandler.current
     var showAdvancedOptions by remember { mutableStateOf(false) }
-    // 🔥 NUEVO ESTADO PARA EL DIÁLOGO DE INFO
     var showSpotifyInfoDialog by remember { mutableStateOf(false) }
 
-    // 🔥 DEFINICIÓN REVISADA Y EXPLÍCITA DE COLORES MINIMALISTAS
     val minimalistColors = TextFieldDefaults.colors(
-        // Background de los campos (lo quieres blanco)
         focusedContainerColor = WhiteCard,
         unfocusedContainerColor = WhiteCard,
         disabledContainerColor = WhiteCard,
-
-        // Colores del texto que se escribe
         focusedTextColor = Color.Black,
         unfocusedTextColor = Color.Black,
-
-        // Indicador (la línea inferior)
-        focusedIndicatorColor = ElegantBrown, // Línea inferior cuando está enfocado
-        unfocusedIndicatorColor = DividerColor, // Línea inferior suave
-
-        // Cursor y etiquetas (labels)
+        focusedIndicatorColor = ElegantBrown,
+        unfocusedIndicatorColor = DividerColor,
         cursorColor = ElegantBrown,
         focusedLabelColor = ElegantBrown,
         unfocusedLabelColor = SecondaryTextColor,
-
-        // Los iconos que aparecen si los usaras (trailing/leading icons)
         focusedTrailingIconColor = ElegantBrown,
         unfocusedTrailingIconColor = SecondaryTextColor,
     )
 
-    // 🔥 CAJA ENVOLVENTE: Agrega padding a la pantalla
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.White) // Fondo principal de la pantalla
-            .padding(horizontal = 16.dp, vertical = 16.dp) // <-- PADDING EXTERIOR
+            .background(Color.White)
+            .padding(horizontal = 16.dp, vertical = 16.dp)
     ) {
-        // 🔥 COLUMNA INTERIOR (La "Tarjeta"): Contenido con redondeo y scroll
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .clip(RoundedCornerShape(16.dp)) // <-- REDONDEO DE ESQUINAS (16dp se ve bien)
-                .background(Color.White)        // <-- FONDO BLANCO PARA EL CONTENIDO
+                .clip(RoundedCornerShape(16.dp))
+                .background(Color.White)
                 .verticalScroll(rememberScrollState())
         ) {
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(200.dp)
+                    .padding(bottom = 16.dp),
+                shape = RoundedCornerShape(12.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+            ) {
+                val imagePainter = rememberAsyncImagePainter(
+                    model = imageUri ?: "https://via.placeholder.com/600x400.png?text=Previsualizacion"
+                )
+                Image(
+                    painter = imagePainter,
+                    contentDescription = "Imagen final de la clase",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
 
-        // --- 1. IMAGEN EDITADA ---
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(200.dp)
-                .padding(bottom = 16.dp),
-            shape = RoundedCornerShape(12.dp),
-            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
-        ) {
-            val imagePainter = rememberAsyncImagePainter(
-                model = imageUri ?: "https://via.placeholder.com/600x400.png?text=Previsualizacion"
-            )
-            Image(
-                painter = imagePainter,
-                contentDescription = "Imagen final de la clase",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
-        }
-
-            // AHORA ENVOLVEMOS EL RESTO DEL CONTENIDO EN UN COLUMN CON PADDING INTERIOR
             Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-
-                // --- 2. TÍTULO ---
                 TextField(
-                    value = title, onValueChange = { if (it.length <= 30) onTitleChange(it) },
-                    label = { Text("Título de la Clase (Máx 30)") }, singleLine = true,
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                    value = title,
+                    onValueChange = { if (it.length <= 30) onTitleChange(it) },
+                    label = { Text("Título de la Clase (Máx 30)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
                     colors = minimalistColors,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next)
                 )
 
-                //Divider(color = DividerColor, modifier = Modifier.padding(bottom = 16.dp))
-
-
-                // --- 3. DESCRIPCIÓN ---
                 TextField(
-                    value = description, onValueChange = onDescriptionChange,
-                    label = { Text("Descripción de la Clase") }, minLines = 3, maxLines = 5,
+                    value = description,
+                    onValueChange = onDescriptionChange,
+                    label = { Text("Descripción de la Clase") },
+                    minLines = 3,
+                    maxLines = 5,
                     modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
                     colors = minimalistColors
                 )
 
-                // --- 4. OPCIONES RESTANTES ---
-
-                // Dropdown Estilo (con estilo minimalista)
+                // --- DISCIPLINA (OBLIGATORIA) ---
                 ExposedDropdownMenuBox(
-                    expanded = expandedStyle,
-                    onExpandedChange = { expandedStyle = !expandedStyle },
+                    expanded = expandedDiscipline,
+                    onExpandedChange = { expandedDiscipline = !expandedDiscipline },
                     modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
                 ) {
                     TextField(
-                        readOnly = true, value = style, onValueChange = { },
-                        label = { Text("Estilo de Danza") },
-                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedStyle) },
+                        readOnly = true,
+                        value = discipline,
+                        onValueChange = { },
+                        label = { Text("Disciplina *") },
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedDiscipline) },
                         modifier = Modifier.menuAnchor().fillMaxWidth(),
                         colors = minimalistColors
                     )
                     ExposedDropdownMenu(
-                        expanded = expandedStyle,
-                        onDismissRequest = { expandedStyle = false },
+                        expanded = expandedDiscipline,
+                        onDismissRequest = { expandedDiscipline = false },
                         modifier = Modifier.background(WhiteCard)
                     ) {
-                        styleOptions.forEach { selectionOption ->
+                        disciplineOptions.forEach { selectionOption ->
                             DropdownMenuItem(
                                 text = { Text(selectionOption) },
-                                onClick = { onStyleChange(selectionOption); expandedStyle = false }
+                                onClick = {
+                                    onDisciplineChange(selectionOption)
+                                    expandedDiscipline = false
+                                }
                             )
                         }
                     }
                 }
 
-                // Dropdown Dificultad (con estilo minimalista)
+                // --- SCROLLER HORIZONTAL DE SUBDISCIPLINAS (OPCIONAL) ---
+                if (discipline.isNotBlank() && subdisciplineOptions.isNotEmpty()) {
+                    Text(
+                        text = "Subdisciplina (opcional)",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = SecondaryTextColor,
+                        modifier = Modifier.padding(top = 4.dp, bottom = 6.dp)
+                    )
+                    LazyRow(
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(subdisciplineOptions) { sub ->
+                            val isSelected = subdiscipline == sub
+                            FilterChip(
+                                selected = isSelected,
+                                onClick = {
+                                    onSubdisciplineChange(if (isSelected) null else sub)
+                                },
+                                label = { Text(sub) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = ElegantBrown,
+                                    selectedLabelColor = Color.White
+                                )
+                            )
+                        }
+                    }
+                }
+
+                // --- DIFICULTAD ---
                 ExposedDropdownMenuBox(
                     expanded = expandedDifficulty,
                     onExpandedChange = { expandedDifficulty = !expandedDifficulty },
                     modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
                 ) {
                     TextField(
-                        readOnly = true, value = difficulty, onValueChange = { },
+                        readOnly = true,
+                        value = difficulty,
+                        onValueChange = { },
                         label = { Text("Dificultad") },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedDifficulty) },
                         modifier = Modifier.menuAnchor().fillMaxWidth(),
@@ -742,22 +848,25 @@ fun DetailsFormStep(
                             DropdownMenuItem(
                                 text = { Text(selectionOption) },
                                 onClick = {
-                                    onDifficultyChange(selectionOption); expandedDifficulty = false
+                                    onDifficultyChange(selectionOption)
+                                    expandedDifficulty = false
                                 }
                             )
                         }
                     }
                 }
 
-                // Instructor
+                // --- INSTRUCTOR ---
                 TextField(
-                    value = instructor, onValueChange = onInstructorChange,
-                    label = { Text("Instructor") }, singleLine = true,
+                    value = instructor,
+                    onValueChange = onInstructorChange,
+                    label = { Text("Instructor") },
+                    singleLine = true,
                     modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
                     colors = minimalistColors
                 )
 
-                // Botón de fecha (estilizado para que parezca un campo de texto moderno)
+                // --- FECHA ---
                 Button(
                     onClick = onDateClick,
                     modifier = Modifier
@@ -765,10 +874,10 @@ fun DetailsFormStep(
                         .height(56.dp)
                         .padding(bottom = 8.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = WhiteCard, // Fondo Blanco
-                        contentColor = Color.Black // Texto Negro
+                        containerColor = WhiteCard,
+                        contentColor = Color.Black
                     ),
-                    elevation = ButtonDefaults.buttonElevation(0.dp), // Quitamos sombra
+                    elevation = ButtonDefaults.buttonElevation(0.dp),
                     shape = RoundedCornerShape(8.dp),
                     border = BorderStroke(1.dp, DividerColor)
                 ) {
@@ -789,14 +898,10 @@ fun DetailsFormStep(
                     }
                 }
 
-                // ... después del Botón de Fecha
-
-                // ... después del Botón de Fecha (Button(onClick = onDateClick, ...))
-
                 Spacer(modifier = Modifier.height(8.dp))
                 Divider(color = DividerColor, modifier = Modifier.padding(bottom = 8.dp))
 
-                // 🔥 OPCIONES AVANZADAS: Botón Colapsable
+                // --- OPCIONES AVANZADAS ---
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -813,7 +918,6 @@ fun DetailsFormStep(
                             fontWeight = FontWeight.SemiBold,
                             color = AlmostBlack,
                             fontSize = 14.sp
-
                         )
                         Icon(
                             imageVector = if (showAdvancedOptions) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
@@ -823,8 +927,85 @@ fun DetailsFormStep(
                     }
                 }
 
-                // 🔥 CONTENIDO AVANZADO (Solo visible si showAdvancedOptions es true)
                 if (showAdvancedOptions) {
+                    // --- HORARIO OPCIONAL (SOLO INICIO O INICIO Y FIN) ---
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 8.dp, bottom = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "Horario (Opcional)",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = SecondaryTextColor
+                        )
+                        if (startTime != null || endTime != null) {
+                            TextButton(
+                                onClick = onClearTimeClick,
+                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
+                            ) {
+                                Icon(Icons.Default.Clear, contentDescription = null, modifier = Modifier.size(16.dp), tint = ElegantBrown)
+                                Spacer(Modifier.width(4.dp))
+                                Text("Limpiar", fontSize = 12.sp, color = ElegantBrown)
+                            }
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = onStartTimeClick,
+                            modifier = Modifier.weight(1f).height(52.dp),
+                            shape = RoundedCornerShape(8.dp),
+                            border = BorderStroke(1.dp, DividerColor),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = WhiteCard,
+                                contentColor = Color.Black
+                            )
+                        ) {
+                            Icon(Icons.Default.Schedule, contentDescription = null, tint = ElegantBrown, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = startTime?.let { "Inicio: $it" } ?: "Hora inicio",
+                                fontSize = 13.sp,
+                                color = if (startTime != null) Color.Black else SecondaryTextColor
+                            )
+                        }
+
+                        OutlinedButton(
+                            onClick = onEndTimeClick,
+                            modifier = Modifier.weight(1f).height(52.dp),
+                            shape = RoundedCornerShape(8.dp),
+                            border = BorderStroke(1.dp, if (isTimeRangeValid) DividerColor else MaterialTheme.colorScheme.error),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = WhiteCard,
+                                contentColor = Color.Black
+                            )
+                        ) {
+                            Icon(Icons.Default.Schedule, contentDescription = null, tint = ElegantBrown, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = endTime?.let { "Fin: $it" } ?: "Hora fin",
+                                fontSize = 13.sp,
+                                color = if (endTime != null) Color.Black else SecondaryTextColor
+                            )
+                        }
+                    }
+
+                    if (!isTimeRangeValid) {
+                        Text(
+                            text = "La hora de fin no puede ser anterior a la hora de inicio.",
+                            color = MaterialTheme.colorScheme.error,
+                            fontSize = 12.sp,
+                            modifier = Modifier.padding(bottom = 8.dp)
+                        )
+                    } else {
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
 
                     // --- SECCIÓN DE UBICACIÓN ---
                     Text(
@@ -834,8 +1015,6 @@ fun DetailsFormStep(
                         modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
                     )
 
-                    // 1. Campo de Ubicación (Placeholder para selección de mapa)
-                    // Usamos un botón que simula ser un campo de texto para la selección de mapa
                     Button(
                         onClick = { /* TODO: Aquí iría la lógica para abrir el selector de mapa */ },
                         modifier = Modifier
@@ -863,10 +1042,12 @@ fun DetailsFormStep(
                             )
                         }
                     }
-                    // 2. Dirección Completa
+
                     TextField(
-                        value = address, onValueChange = onAddressChange,
-                        label = { Text("Dirección Completa") }, singleLine = true,
+                        value = address,
+                        onValueChange = onAddressChange,
+                        label = { Text("Dirección Completa") },
+                        singleLine = true,
                         modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
                         colors = minimalistColors,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next)
@@ -884,7 +1065,6 @@ fun DetailsFormStep(
                         modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        // Precio
                         TextField(
                             value = price,
                             onValueChange = { onPriceChange(it.filter { char -> char.isDigit() || char == '.' }) },
@@ -898,17 +1078,18 @@ fun DetailsFormStep(
                             )
                         )
 
-                        // Moneda (TextField simple)
                         TextField(
-                            value = currency, onValueChange = onCurrencyChange,
-                            label = { Text("Moneda (ej. MXN)") }, singleLine = true,
+                            value = currency,
+                            onValueChange = onCurrencyChange,
+                            label = { Text("Moneda (ej. MXN)") },
+                            singleLine = true,
                             modifier = Modifier.weight(1f),
                             colors = minimalistColors,
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done)
                         )
                     }
 
-                    // 🔥 NUEVA UBICACIÓN DE SPOTIFY (DENTRO DE OPCIONES AVANZADAS)
+                    // --- SPOTIFY ---
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -922,7 +1103,7 @@ fun DetailsFormStep(
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         IconButton(
-                            onClick = { showSpotifyInfoDialog = true }, // <-- Abre el diálogo
+                            onClick = { showSpotifyInfoDialog = true },
                             modifier = Modifier.size(20.dp)
                         ) {
                             Icon(
@@ -933,13 +1114,16 @@ fun DetailsFormStep(
                             )
                         }
                     }
+
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         TextField(
-                            value = spotifyUrl, onValueChange = onSpotifyUrlChange,
-                            label = { Text("Pegar URL aquí") }, singleLine = true,
+                            value = spotifyUrl,
+                            onValueChange = onSpotifyUrlChange,
+                            label = { Text("Pegar URL aquí") },
+                            singleLine = true,
                             keyboardOptions = KeyboardOptions(
                                 keyboardType = KeyboardType.Uri,
                                 imeAction = ImeAction.Done
@@ -950,27 +1134,25 @@ fun DetailsFormStep(
                         Spacer(modifier = Modifier.width(8.dp))
                         IconButton(
                             onClick = {
-                                // Abrir la aplicación Spotify o el sitio web para que el usuario busque
                                 uriHandler.openUri("https://open.spotify.com/playlist")
                             },
                             modifier = Modifier
                                 .size(56.dp)
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(SpotifyGreen) // <-- CAMBIO DE COLOR
+                                .background(SpotifyGreen)
                         ) {
-                            // Icono musical para Spotify
                             Icon(
-                                imageVector = Icons.Default.PlayArrow, // <-- CAMBIO DE ÍCONO
+                                imageVector = Icons.Default.PlayArrow,
                                 contentDescription = "Abrir Spotify",
                                 tint = Color.White
                             )
                         }
                     }
-                } // Fin del bloque if (showAdvancedOptions)
+                }
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // BOTONES DE ACCIÓN
+                // --- BOTONES DE ACCIÓN ---
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(bottom = 32.dp),
                     horizontalArrangement = Arrangement.SpaceBetween
@@ -984,10 +1166,10 @@ fun DetailsFormStep(
                     Button(
                         onClick = onSave,
                         enabled = title.isNotBlank() &&
-                                style.isNotBlank() &&
+                                discipline.isNotBlank() &&
                                 difficulty.isNotBlank() &&
-                                selectedDate != null, // ⬅️ Nuevo: Precio válido y >= 0
-
+                                selectedDate != null &&
+                                isTimeRangeValid,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = ElegantBrown,
                             disabledContainerColor = SecondaryTextColor
@@ -996,9 +1178,7 @@ fun DetailsFormStep(
                     ) { Text("Publicar Clase", color = Color.White) }
                 }
             }
-            // ... (Al final de DetailsFormStep, fuera del Box o Column principal, pero dentro de la función)
 
-            // 🔥 DIÁLOGO DE INFORMACIÓN DE SPOTIFY
             if (showSpotifyInfoDialog) {
                 AlertDialog(
                     onDismissRequest = { showSpotifyInfoDialog = false },
@@ -1027,13 +1207,11 @@ fun DetailsFormStep(
         }
     }
 }
-// --- FUNCIONES DE UTILIDAD PARA uCROP ---
 
 private fun getTempUri(context: Context, fileName: String): Uri {
     val tempFile = File(context.cacheDir, fileName).apply {
         createNewFile()
         deleteOnExit()
     }
-    // Asegúrate de que el autoridad coincida con lo que tienes en AndroidManifest.xml
     return FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", tempFile)
 }

@@ -2,11 +2,9 @@
 <network-security-config>
     <domain-config cleartextTrafficPermitted="true">
         <domain includeSubdomains="true">192.168.100.30</domain>
-        <domain includeSubdomains="true">192.168.33.104</domain>
-        <domain includeSubdomains="true">192.168.1.130</domain>
-        <domain includeSubdomains="true">10.14.34.144</domain>
-        <domain includeSubdomains="true">10.13.84.176</domain>
-        <domain includeSubdomains="true">10.0.2.2</domain>
+        <domain includeSubdomains="true">192.168.100.20</domain>
+        <domain includeSubdomains="true">10.13.77.187</domain>
+        <domain includeSubdomains="true">danceconnect-db-production-23ae5bf4.up.railway.app</domain>
     </domain-config>
     <base-config cleartextTrafficPermitted="false" />
 </network-security-config>

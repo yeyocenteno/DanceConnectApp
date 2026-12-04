@@ -198,7 +198,7 @@ fun FavoriteClassCard(danceClass: DanceClass, onClick: () -> Unit) {
             // Contenido de texto
             Column(modifier = Modifier.padding(12.dp)) {
                 Text(
-                    danceClass.title,
+                    text = danceClass.title ?: "Sin título", // Usamos el operador Elvis
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp,
                     maxLines = 1,

@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -14,12 +14,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import com.example.danceconnectapp.data.DanceStyles
-import com.example.danceconnectapp.ui.screens.UserProfile
+import com.example.danceconnectapp.data.ArtDisciplines
+import com.example.danceconnectapp.ui.theme.ElegantBrown
+import com.example.danceconnectapp.ui.theme.SecondaryTextColor
 import com.example.danceconnectapp.viewmodel.ProfileViewModel
+
+private const val MAX_FAVORITE_DISCIPLINES = 2
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -31,24 +35,26 @@ fun EditProfileScreen(
     val loading = viewModel.loading
     val error = viewModel.error
 
-    // -------------------------
-    //  Estados locales
-    // -------------------------
     var name by remember { mutableStateOf(profile?.name ?: "") }
     var bio by remember { mutableStateOf(profile?.bio ?: "") }
 
-    // Estilos disponibles (puedes cambiarlos según tu backend)
-    val availableStyles = DanceStyles.all
+    val availableDisciplines = remember { ArtDisciplines.all.map { it.name } }
 
-    var favoriteStyles by remember {
-        mutableStateOf(profile?.favoriteStyles ?: emptyList())
+    var favoriteDisciplines by remember {
+        mutableStateOf((profile?.favoriteStyles ?: emptyList()).take(MAX_FAVORITE_DISCIPLINES))
+    }
+
+    LaunchedEffect(Unit) {
+        if (profile == null) {
+            viewModel.loadProfile()
+        }
     }
 
     LaunchedEffect(profile) {
         if (profile != null) {
             name = profile.name.orEmpty()
             bio = profile.bio.orEmpty()
-            favoriteStyles = profile.favoriteStyles ?: emptyList()
+            favoriteDisciplines = (profile.favoriteStyles ?: emptyList()).take(MAX_FAVORITE_DISCIPLINES)
         }
     }
 
@@ -58,37 +64,28 @@ fun EditProfileScreen(
                 title = { Text("Editar perfil") },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Volver")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
                     }
                 },
-                // EditProfileScreen.kt - Dentro de TopAppBar actions
                 actions = {
                     IconButton(
+                        enabled = !loading && profile != null,
                         onClick = {
-                            // 💡 Se recomienda verificar profile, pero también se puede
-                            // usar una variable temporal para asegurar que se ejecute la lógica
-                            // incluso si el perfil base es nulo, aunque el ViewModel espera un UserProfile completo.
+                            val baseProfile = profile ?: return@IconButton
+                            val cleanedDisciplines = favoriteDisciplines
+                                .map { it.trim() }
+                                .filter { it.isNotEmpty() }
+                                .take(MAX_FAVORITE_DISCIPLINES)
 
-                            // Si profile es nulo, la actualización fallará en el ViewModel,
-                            // o necesitas un UserProfile base para hacer la copia.
+                            val updated = baseProfile.copy(
+                                name = name.trim(),
+                                bio = bio,
+                                favoriteStyles = cleanedDisciplines
+                            )
 
-                            val baseProfile = profile // Usamos el perfil cargado
-
-                            if (baseProfile != null) {
-                                val updated = baseProfile.copy(
-                                    name = name,
-                                    bio = bio,
-                                    favoriteStyles = favoriteStyles
-                                )
-                                viewModel.updateProfile(updated) {
-                                    // 🔥 Volver a cargar para que Home, Profile y Header se actualicen
-                                    viewModel.loadProfile()
-                                    navController.popBackStack()
-                                }
-                            } else {
-                                // Opcional: Manejar el caso de que el perfil sea nulo.
-                                // Por ejemplo, mostrar un Toast o un error.
-                                //viewModel.error("No se pudo cargar el perfil base para actualizar.")
+                            viewModel.updateProfile(updated) {
+                                viewModel.loadProfile()
+                                navController.popBackStack()
                             }
                         }
                     ) {
@@ -111,10 +108,6 @@ fun EditProfileScreen(
                         .fillMaxWidth()
                         .padding(20.dp)
                 ) {
-
-                    // -------------------------
-                    // NOMBRE
-                    //-------------------------
                     Text("Nombre", fontSize = 16.sp, color = Color.Black)
                     Spacer(Modifier.height(6.dp))
 
@@ -131,9 +124,6 @@ fun EditProfileScreen(
 
                     Spacer(Modifier.height(16.dp))
 
-                    // -------------------------
-                    // BIOGRAFÍA
-                    //-------------------------
                     Text("Biografía", fontSize = 16.sp, color = Color.Black)
                     Spacer(Modifier.height(6.dp))
 
@@ -151,29 +141,59 @@ fun EditProfileScreen(
 
                     Spacer(Modifier.height(16.dp))
 
-                    // -------------------------
-                    // ESTILOS FAVORITOS
-                    //-------------------------
-                    Text("Estilos Favoritos", fontSize = 16.sp, color = Color.Black)
-                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Disciplinas Favoritas",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = Color.Black
+                        )
+                        Text(
+                            text = "${favoriteDisciplines.size}/$MAX_FAVORITE_DISCIPLINES",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = ElegantBrown
+                        )
+                    }
+
+                    Text(
+                        text = "Elige hasta 2 disciplinas para personalizar tu pestaña \"Para ti\".",
+                        fontSize = 12.sp,
+                        color = SecondaryTextColor,
+                        modifier = Modifier.padding(top = 2.dp, bottom = 8.dp)
+                    )
 
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        availableStyles.forEach { style ->
-                            val selected = favoriteStyles.contains(style)
+                        availableDisciplines.forEach { discipline ->
+                            val selected = favoriteDisciplines.contains(discipline)
+                            val canSelectMore = favoriteDisciplines.size < MAX_FAVORITE_DISCIPLINES
 
                             FilterChip(
                                 selected = selected,
+                                enabled = selected || canSelectMore,
                                 onClick = {
-                                    favoriteStyles = if (selected) {
-                                        favoriteStyles - style
-                                    } else {
-                                        favoriteStyles + style
+                                    favoriteDisciplines = when {
+                                        selected -> favoriteDisciplines - discipline
+                                        canSelectMore -> favoriteDisciplines + discipline
+                                        else -> favoriteDisciplines
                                     }
                                 },
-                                label = { Text(style) }
+                                label = { Text(discipline) },
+                                leadingIcon = if (selected) {
+                                    { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                                } else null,
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = ElegantBrown,
+                                    selectedLabelColor = Color.White,
+                                    selectedLeadingIconColor = Color.White
+                                )
                             )
                         }
                     }

@@ -46,7 +46,7 @@ interface ApiService {
 
     // Crear/Guardar una nueva clase
     @POST("classes")
-    suspend fun saveClass(@Body newClass: DanceClass)
+    suspend fun saveClass(@Body newClass: DanceClass): Response<Unit>
 
     @POST("clases")
     suspend fun createClass(@Body classData: DanceClass): Response<DanceClass>

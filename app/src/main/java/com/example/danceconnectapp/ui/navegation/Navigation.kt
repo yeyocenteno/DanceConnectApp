@@ -2,6 +2,11 @@ package com.example.danceconnectapp.ui.navegation
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import android.util.Log
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -11,68 +16,54 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.example.danceconnectapp.data.local.UserPrefs
+import com.example.danceconnectapp.data.model.GoogleLoginRequest
+import com.example.danceconnectapp.data.remote.ApiService
 import com.example.danceconnectapp.data.remote.RetrofitClient
 import com.example.danceconnectapp.data.repository.AuthRepository
+import com.example.danceconnectapp.data.repository.ClassRepository
+import com.example.danceconnectapp.data.repository.FavoritesRepository
 import com.example.danceconnectapp.data.repository.PlaylistRepository
 import com.example.danceconnectapp.data.repository.ProfileRepository
-// 🔥 IMPORTAR REPOSITORIO DE CLASES
-import com.example.danceconnectapp.data.repository.ClassRepository
-import com.example.danceconnectapp.ui.screens.HomeScreen
-import com.example.danceconnectapp.ui.screens.ProfileScreen
 import com.example.danceconnectapp.ui.screens.AddClassScreen
+import com.example.danceconnectapp.ui.screens.FavoritesScreen
+import com.example.danceconnectapp.ui.screens.HomeScreen
+import com.example.danceconnectapp.ui.screens.InitialSetupScreen
 import com.example.danceconnectapp.ui.screens.LoginScreen
-import com.example.danceconnectapp.ui.screens.SplashScreen
 import com.example.danceconnectapp.ui.screens.PlaylistScreen
+import com.example.danceconnectapp.ui.screens.ProfileScreen
+import com.example.danceconnectapp.ui.screens.PublicProfileScreen
+import com.example.danceconnectapp.ui.screens.SplashScreen
+import com.example.danceconnectapp.ui.screens.UserSearchScreen
+import com.example.danceconnectapp.ui.screens.editprofile.EditProfileScreen
+import com.example.danceconnectapp.ui.viewmodel.UserSearchViewModel
+import com.example.danceconnectapp.ui.viewmodel.UserSearchViewModelFactory
+import com.example.danceconnectapp.viewmodel.HomeViewModel
 import com.example.danceconnectapp.viewmodel.LoginViewModel
 import com.example.danceconnectapp.viewmodel.PlaylistViewModel
 import com.example.danceconnectapp.viewmodel.ProfileViewModel
-// 🔥 IMPORTAR VIEWMODEL DE HOME
-import com.example.danceconnectapp.viewmodel.HomeViewModel
+import com.example.danceconnectapp.viewmodel.factory.HomeViewModelFactory
 import com.example.danceconnectapp.viewmodel.factory.LoginViewModelFactory
 import com.example.danceconnectapp.viewmodel.factory.PlaylistViewModelFactory
 import com.example.danceconnectapp.viewmodel.factory.ProfileViewModelFactory
-// 🔥 IMPORTAR FACTORY DE HOME
-import com.example.danceconnectapp.viewmodel.factory.HomeViewModelFactory
-import android.net.Uri
-import android.util.Log
-import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.navigation.NavController
 import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions
 import com.google.android.gms.common.api.ApiException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-import com.example.danceconnectapp.data.model.GoogleLoginRequest
-import com.example.danceconnectapp.data.remote.ApiService
-import com.example.danceconnectapp.data.repository.FavoritesRepository
-import com.example.danceconnectapp.ui.screens.FavoritesScreen
-import com.example.danceconnectapp.ui.screens.InitialSetupScreen
-import androidx.navigation.NavType
-import androidx.navigation.navArgument
-import com.example.danceconnectapp.ui.screens.PublicProfileScreen
-import com.example.danceconnectapp.data.model.DanceClass
-import com.example.danceconnectapp.ui.screens.ClassDetailContent
-import com.example.danceconnectapp.ui.screens.UserSearchScreen
-import com.example.danceconnectapp.ui.screens.classdetail.ClassDetailViewModel
-import com.example.danceconnectapp.ui.screens.classdetail.ClassDetailViewModelFactory
-import com.example.danceconnectapp.ui.screens.editprofile.EditProfileScreen
-import com.example.danceconnectapp.ui.viewmodel.UserSearchViewModel
-import com.example.danceconnectapp.ui.viewmodel.UserSearchViewModelFactory
-
 
 fun handleGoogleSignInSuccess(
     idToken: String?,
@@ -98,6 +89,7 @@ fun handleGoogleSignInSuccess(
                 val backendToken = loginResponse?.accessToken
                 if (!backendToken.isNullOrEmpty()) {
                     prefs.saveAuthToken(backendToken)
+                    prefs.setGuestMode(false)
                     Log.d("AuthFlow", "Login exitoso. Token de Backend guardado.")
                     navController.navigate("home") { popUpTo("login") { inclusive = true } }
                 }
@@ -108,7 +100,8 @@ fun handleGoogleSignInSuccess(
 
         } catch (e: Exception) {
             Log.e("AuthFlow", "Fallo de conexión de red", e)
-            Toast.makeText(context, "Error de red: ¿Está Flask corriendo en la IP correcta?", Toast.LENGTH_LONG).show()}
+            Toast.makeText(context, "Error de red: ¿Está Flask corriendo en la IP correcta?", Toast.LENGTH_LONG).show()
+        }
     }
 }
 
@@ -116,7 +109,7 @@ fun handleGoogleSignInSuccess(
 fun AppNavigation() {
     val navController = rememberNavController()
     val context = LocalContext.current
-    val scope = rememberCoroutineScope ()
+    val scope = rememberCoroutineScope()
 
     // --- SETUP DE DEPENDENCIAS (Repositories y Factories) ---
     val prefs = remember { UserPrefs(context) }
@@ -139,9 +132,10 @@ fun AppNavigation() {
         HomeViewModelFactory(
             classRepository,
             profileRepository,
-            favoritesRepository // <-- PASAR FavoritesRepository
+            favoritesRepository
         )
     }
+
     // 4. Configuración de Google Sign-In (GSO)
     val gso = remember {
         GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
@@ -155,11 +149,14 @@ fun AppNavigation() {
 
     val googleSignInClient = remember { GoogleSignIn.getClient(context, gso) }
 
-    // 🔥 HomeViewModel instanciado a nivel superior
+    // HomeViewModel instanciado a nivel superior
     val homeViewModel: HomeViewModel = viewModel(factory = homeFactory)
 
-    // ⭐️ ESTADO COMPARTIDO DE FAVORITOS (Fuente Única de Verdad)
+    // Estado compartido de favoritos (Fuente Única de Verdad)
     val favoriteClassIds by homeViewModel.favoriteClassIds
+
+    // Estado de modo invitado
+    val isGuest by prefs.isGuestFlow.collectAsState(initial = false)
 
     val launchSpotify: (String) -> Unit = { playlistUri ->
         try {
@@ -169,7 +166,6 @@ fun AppNavigation() {
             Log.e("SpotifyOpen", "Error al intentar abrir Spotify con URI: $playlistUri", e)
         }
     }
-
 
     NavHost(navController = navController, startDestination = "splash") {
 
@@ -202,6 +198,9 @@ fun AppNavigation() {
                         loginViewModel.loginWithGoogle(
                             idToken = idToken,
                             onSuccess = { isNewUser ->
+                                scope.launch {
+                                    prefs.setGuestMode(false)
+                                }
                                 if (isNewUser) {
                                     navController.navigate("initial_setup") {
                                         popUpTo("login") { inclusive = true }
@@ -215,7 +214,7 @@ fun AppNavigation() {
                         )
                     }
                 } catch (e: ApiException) {
-                    // ... (manejo de error de Google API)
+                    Log.e("AuthFlow", "Error en Google Sign-In: ${e.statusCode}", e)
                 }
             }
 
@@ -231,28 +230,31 @@ fun AppNavigation() {
                     googleSignInLauncher.launch(signInIntent)
                 },
                 onGuestSignIn = {
-                    navController.navigate("home") { popUpTo("login") { inclusive = true } }
+                    scope.launch {
+                        prefs.setGuestMode(true)
+                        navController.navigate("home") { popUpTo("login") { inclusive = true } }
+                    }
                 }
             )
         }
 
         // 3. Home Screen
         composable("home") {
-            // ViewModels
-            // Usamos el homeViewModel instanciado arriba
-            val profileViewModel: ProfileViewModel = viewModel(factory = profileFactory)
-
-            // Estados
             val classes = homeViewModel.classes
             val isLoading by homeViewModel.isLoading
             val error by homeViewModel.error
-            val user by profileViewModel.user.collectAsState()
+            val currentUser by profileViewModel.user.collectAsState()
 
-            // Cargar datos iniciales
+            val navBackStackEntry by navController.currentBackStackEntryAsState()
+
             LaunchedEffect(Unit) {
                 if (classes.isEmpty()) homeViewModel.loadClasses()
-                profileViewModel.loadUserProfile() // Asegura que 'user' se cargue para la comparación de ID
-                // homeViewModel.loadFavorites() // No es necesario llamar aquí, se llama en el init del VM
+            }
+
+            LaunchedEffect(navBackStackEntry, isGuest) {
+                if (!isGuest && navBackStackEntry?.destination?.route == "home") {
+                    profileViewModel.loadUserProfile()
+                }
             }
 
             if (error != null) {
@@ -261,43 +263,45 @@ fun AppNavigation() {
 
             HomeScreen(
                 classes = classes,
-                user = user,
+                user = if (isGuest) null else currentUser,
                 isLoading = isLoading,
                 homeViewModel = homeViewModel,
                 classRepository = classRepository,
+                isGuest = isGuest,
+                onRequireLogin = {
+                    navController.navigate("login") {
+                        popUpTo("home") { inclusive = false }
+                    }
+                },
                 onNotificationClick = { },
                 onAddClassClick = { navController.navigate("add_class") },
                 onProfileClick = { navController.navigate("profile") },
                 onPlaylistClick = { navController.navigate("playlists") },
-                favoriteClassIds = favoriteClassIds,
-                // 🔥 SÓLO LLAMAMOS AL VIEWMODEL
+                favoriteClassIds = if (isGuest) emptySet() else favoriteClassIds,
                 onToggleFavorite = homeViewModel::toggleFavorite,
                 navController = navController,
                 onPublisherClick = { publisherId ->
-                    Log.d("NavClick", "Mi ID (User.id): ${user?.id}")
+                    Log.d("NavClick", "Mi ID (User.id): ${currentUser?.id}")
                     Log.d("NavClick", "ID Publicador: $publisherId")
-                    if (user?.id == publisherId) {
+                    if (!isGuest && currentUser?.id == publisherId) {
                         navController.navigate("profile")
                     } else {
                         navController.navigate("public_profile/$publisherId")
                     }
                 },
                 onLogoutClick = {
-                    // Llama a la función logout del ProfileViewModel y le pasa la navegación de éxito.
-                    // ASUME que el ProfileViewModel está disponible y tiene el método logout.
-                    // profileViewModel.logout(onSuccess = { navController.navigate("login_route") })
-
-                    // OPCIÓN SIMPLE (si la lógica de logout está centralizada):
-                    navController.navigate("login_route") // Navega a la ruta de inicio de sesión
+                    scope.launch {
+                        prefs.clearAuthData()
+                        navController.navigate("login") {
+                            popUpTo("home") { inclusive = true }
+                        }
+                    }
                 },
-
-                // 🔥 NUEVO CALLBACK: BÚSQUEDA DE USUARIOS
                 onSearchUsersClick = {
-                    navController.navigate("user_search_route") // Navega a la nueva pantalla de búsqueda
+                    navController.navigate("user_search_route")
                 }
             )
         }
-
 
         // 4. Playlists
         composable(
@@ -319,24 +323,28 @@ fun AppNavigation() {
                 error = error,
                 onQueryChanged = playlistViewModel::onQueryChanged,
                 onBackClick = { navController.popBackStack() },
-                onPlaylistClicked = launchSpotify // ✅ Ahora existe
+                onPlaylistClicked = launchSpotify
             )
         }
 
         // 5. Profile
         composable(
             route = "profile",
-            enterTransition = { slideInHorizontally (initialOffsetX = { fullWidth -> fullWidth }, animationSpec = tween(500)) + fadeIn(tween(500)) },
-            popExitTransition = { slideOutHorizontally (targetOffsetX = { fullWidth -> fullWidth }, animationSpec = tween(500)) + fadeOut(tween(500)) },
+            enterTransition = { slideInHorizontally(initialOffsetX = { fullWidth -> fullWidth }, animationSpec = tween(500)) + fadeIn(tween(500)) },
+            popExitTransition = { slideOutHorizontally(targetOffsetX = { fullWidth -> fullWidth }, animationSpec = tween(500)) + fadeOut(tween(500)) },
             exitTransition = { slideOutHorizontally(targetOffsetX = { fullWidth -> -fullWidth }, animationSpec = tween(500)) + fadeOut(tween(500)) },
             popEnterTransition = { slideInHorizontally(initialOffsetX = { fullWidth -> -fullWidth }, animationSpec = tween(500)) + fadeIn(tween(500)) }
         ) {
-            val profileViewModel: ProfileViewModel = viewModel(factory = profileFactory)
-
             ProfileScreen(
                 viewModel = profileViewModel,
+                isGuest = isGuest,
+                onRequireLogin = {
+                    navController.navigate("login") {
+                        popUpTo("home") { inclusive = false }
+                    }
+                },
                 onEditProfileClick = {
-                    navController.navigate("edit_profile") // 🔥 CAMBIO AQUÍ
+                    navController.navigate("edit_profile")
                 },
                 onLogoutSuccess = {
                     navController.navigate("login") { popUpTo("home") { inclusive = true } }
@@ -344,15 +352,17 @@ fun AppNavigation() {
                 onNavigateToFavorites = {
                     navController.navigate("favorites")
                 },
-                // 🔥 PASAR ESTOS NUEVOS ARGUMENTOS
                 navController = navController,
                 classRepository = classRepository,
                 profileRepository = profileRepository,
-                favoriteClassIds = favoriteClassIds, // El estado que se lee del HomeViewModel
-                onToggleFavorite = homeViewModel::toggleFavorite, // La función del HomeViewModel
+                favoriteClassIds = favoriteClassIds,
+                onToggleFavorite = homeViewModel::toggleFavorite,
                 onPublisherClick = { publisherId ->
-                    // Lógica de navegación a public_profile
-                    // ...
+                    if (!isGuest && user?.id == publisherId) {
+                        navController.navigate("profile")
+                    } else {
+                        navController.navigate("public_profile/$publisherId")
+                    }
                 },
                 onDeleteClass = homeViewModel::deleteClass
             )
@@ -364,10 +374,6 @@ fun AppNavigation() {
             enterTransition = { slideInHorizontally(initialOffsetX = { it }, animationSpec = tween(400)) },
             popExitTransition = { slideOutHorizontally(targetOffsetX = { it }, animationSpec = tween(400)) }
         ) {
-            // 🔥 OBTENEMOS EL VIEWMODEL DEL HOME PARA GUARDAR LA CLASE
-            // Esto es crucial para que la lista se recargue al guardar
-            // Usamos el homeViewModel instanciado arriba
-
             AddClassScreen(
                 onClassCreated = { newClass ->
                     homeViewModel.createClass(newClass) {
@@ -380,45 +386,39 @@ fun AppNavigation() {
                 }
             )
         }
-        // ⭐️ 7. RUTA DE CLASES FAVORITAS
+
+        // 7. Ruta de Clases Favoritas
         composable(
             route = "favorites",
             enterTransition = { slideInVertically(initialOffsetY = { it }, animationSpec = tween(500)) + fadeIn(tween(500)) },
             popExitTransition = { slideOutVertically(targetOffsetY = { it }, animationSpec = tween(500)) + fadeOut(tween(500)) }
         ) {
-            // Usamos el homeViewModel instanciado arriba
             val favoriteClasses = homeViewModel.favoriteClassesList
 
             FavoritesScreen(
                 favoriteClasses = favoriteClasses,
                 onBackClick = { navController.popBackStack() },
-                onClassClick = { danceClass ->
-                    // navegar a detalle si quieres
-                },
+                onClassClick = { },
                 navController = navController,
                 favoriteClassIds = favoriteClassIds,
-                // 🔥 SÓLO LLAMAMOS AL VIEWMODEL
                 onToggleFavorite = homeViewModel::toggleFavorite,
                 onDeleteClass = homeViewModel::deleteClass,
                 classRepository = classRepository,
-                profileRepository = profileRepository,
-
+                profileRepository = profileRepository
             )
         }
 
-        // 3. Initial Setup Screen (Nueva pantalla para username/styles)
+        // 8. Initial Setup Screen (Username/styles)
         composable("initial_setup") {
-            // 🔥 CAMBIO CLAVE: Pasar el authRepository a InitialSetupScreen
-            InitialSetupScreen (
-                authRepository = authRepository, // <-- AGREGAR ESTO
+            InitialSetupScreen(
+                authRepository = authRepository,
                 onSetupComplete = {
-                    // Navega a 'home' después de completar el setup
                     navController.navigate("home") { popUpTo("initial_setup") { inclusive = true } }
                 }
             )
         }
 
-        // 8. Public Profile Screen
+        // 9. Public Profile Screen
         composable(
             route = "public_profile/{userId}",
             arguments = listOf(navArgument("userId") { type = NavType.StringType })
@@ -433,15 +433,13 @@ fun AppNavigation() {
                 PublicProfileScreen(
                     userId = userId,
                     apiService = apiService,
-                    // 🔥 PASANDO TODOS LOS REPOSITORIOS Y CALLBACKS REQUERIDOS
                     navController = navController,
                     classRepository = classRepository,
                     profileRepository = profileRepository,
                     favoriteClassIds = favoriteClassIds,
                     onToggleFavorite = homeViewModel::toggleFavorite,
                     onPublisherClick = { publisherId ->
-                        // Lógica de navegación: si es el perfil propio, navegar a "profile", sino a "public_profile"
-                        if (user?.id == publisherId) {
+                        if (!isGuest && user?.id == publisherId) {
                             navController.navigate("profile")
                         } else {
                             navController.navigate("public_profile/$publisherId")
@@ -452,31 +450,27 @@ fun AppNavigation() {
             }
         }
 
-        // 🔥 NUEVA RUTA DE BÚSQUEDA DE USUARIOS
-        composable(route = "user_search_route") { backStackEntry ->
-            // 🚨 Obtén tu UserSearchViewModel aquí.
-            // Necesitas el factory que definimos para inyectar el repositorio.
+        // 10. Búsqueda de Usuarios
+        composable(route = "user_search_route") {
             val userSearchViewModel: UserSearchViewModel = viewModel(factory = UserSearchViewModelFactory)
 
             UserSearchScreen(
                 viewModel = userSearchViewModel,
                 onBackClick = {
-                    navController.popBackStack() // Para volver a la pantalla anterior (HomeScreen)
+                    navController.popBackStack()
                 },
-                // Al seleccionar un usuario, navegamos a su perfil público o al propio.
                 onUserSelected = { userId ->
-                    // Asumimos que la ruta de perfil público es "public_profile/{id}"
                     navController.navigate("public_profile/$userId")
                 }
             )
         }
 
+        // 11. Editar Perfil
         composable("edit_profile") {
             EditProfileScreen(
                 navController = navController,
                 viewModel = profileViewModel
             )
         }
-
     }
 }

@@ -15,57 +15,53 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.danceconnectapp.data.DanceStyles // 🔥 Importamos la lista de estilos
+import com.example.danceconnectapp.data.ArtDisciplines
 import com.example.danceconnectapp.data.repository.AuthRepository
 import com.example.danceconnectapp.viewmodel.SetupViewModel
 import com.example.danceconnectapp.viewmodel.factory.SetupViewModelFactory
 import kotlinx.coroutines.launch
 
+private const val MAX_INITIAL_DISCIPLINES = 2
+
 @Composable
 fun InitialSetupScreen(
     onSetupComplete: () -> Unit,
     authRepository: AuthRepository,
-    // Aquí iría el ViewModel o las funciones de API
 ) {
-    // 0: Pedir Username, 1: Pedir Estilos
+    // 0: Pedir Username, 1: Pedir Disciplinas Favoritas (hasta 2)
     var currentStep by remember { mutableStateOf(0) }
 
     var tempUsername by remember { mutableStateOf("") }
-    var tempSelectedStyles by remember { mutableStateOf(emptyList<String>()) }
+    var tempSelectedDisciplines by remember { mutableStateOf(emptyList<String>()) }
+
+    val allDisciplines = remember { ArtDisciplines.all.map { it.name } }
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
-    // 1. Crear la Factory usando el repositorio pasado
     val factory = remember { SetupViewModelFactory(authRepository) }
-
-    // 2. Usar la Factory para obtener el ViewModel
     val viewModel: SetupViewModel = viewModel(factory = factory)
 
-    // 🔥🔥🔥 CAMBIO 1: Observar estados de carga y error 🔥🔥🔥
     val isLoading by viewModel.isLoading.collectAsState()
     val setupError by viewModel.setupError.collectAsState()
 
-    // Mostrar Snackbar si hay un error del backend
     LaunchedEffect(setupError) {
         setupError?.let { error ->
             snackbarHostState.showSnackbar(error)
-            viewModel.clearError() // Limpiar el error después de mostrar
+            viewModel.clearError()
         }
     }
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        // Usamos un color de fondo limpio y simple
         containerColor = MaterialTheme.colorScheme.background
     ) { paddingValues ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .padding(horizontal = 32.dp, vertical = 24.dp), // Padding lateral
+                .padding(horizontal = 32.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            // Aseguramos que el contenido esté centrado verticalmente si hay espacio
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             // --- Encabezado ---
@@ -74,24 +70,34 @@ fun InitialSetupScreen(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = if (currentStep == 0) "👋 ¡Bienvenido/a a DanceConnect!" else "Elige tus Estilos Favoritos",
+                    text = if (currentStep == 0) {
+                        "👋 ¡Bienvenido/a a DanceConnect!"
+                    } else {
+                        "Elige tus Disciplinas (${tempSelectedDisciplines.size}/$MAX_INITIAL_DISCIPLINES)"
+                    },
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground, // Texto negro
+                    color = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
 
                 Text(
-                    text = if (currentStep == 0) "Para empezar, elige un nombre de usuario único." else "Selecciona **al menos 2 estilos** que te encanten para personalizar tu feed.",
+                    text = if (currentStep == 0) {
+                        "Para empezar, elige un nombre de usuario único."
+                    } else {
+                        "Selecciona hasta 2 disciplinas que te encanten para personalizar tu pestaña \"Para ti\"."
+                    },
                     fontSize = 15.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = 32.dp)
+                    modifier = Modifier.padding(bottom = 24.dp)
                 )
             }
 
-            // --- Contenido Central (Con peso para ocupar el espacio) ---
+            // --- Contenido Central ---
             Column(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 when (currentStep) {
@@ -104,19 +110,20 @@ fun InitialSetupScreen(
                                     snackbarHostState.showSnackbar("El username debe tener al menos 3 caracteres.")
                                 }
                             } else {
-                                // Aquí iría la verificación de unicidad del username
                                 currentStep = 1
                             }
                         }
                     )
                     1 -> StylesSetup(
-                        allStyles = DanceStyles.all, // 🔥 Usamos la lista importada
-                        selectedStyles = tempSelectedStyles,
-                        onStyleToggle = { style ->
-                            tempSelectedStyles = if (tempSelectedStyles.contains(style)) {
-                                tempSelectedStyles.filter { it != style }
-                            } else {
-                                tempSelectedStyles + style
+                        allStyles = allDisciplines,
+                        selectedStyles = tempSelectedDisciplines,
+                        onStyleToggle = { discipline ->
+                            tempSelectedDisciplines = when {
+                                tempSelectedDisciplines.contains(discipline) ->
+                                    tempSelectedDisciplines.filter { it != discipline }
+                                tempSelectedDisciplines.size < MAX_INITIAL_DISCIPLINES ->
+                                    tempSelectedDisciplines + discipline
+                                else -> tempSelectedDisciplines
                             }
                         }
                     )
@@ -127,7 +134,6 @@ fun InitialSetupScreen(
             if (currentStep == 0) {
                 Button(
                     onClick = {
-                        // Reutilizamos la lógica del botón Siguiente
                         if (tempUsername.isBlank() || tempUsername.length < 3) {
                             scope.launch {
                                 snackbarHostState.showSnackbar("El username debe tener al menos 3 caracteres.")
@@ -140,24 +146,22 @@ fun InitialSetupScreen(
                         .fillMaxWidth(0.9f)
                         .height(52.dp),
                     shape = RoundedCornerShape(12.dp),
-                    enabled = tempUsername.length >= 3 // Habilitado
+                    enabled = tempUsername.length >= 3
                 ) {
                     Text("Siguiente", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                 }
             } else if (currentStep == 1) {
                 Button(
-                    // 🔥 LÓGICA DE FINALIZACIÓN
                     onClick = {
-                        if (tempSelectedStyles.size < 2) {
+                        if (tempSelectedDisciplines.isEmpty()) {
                             scope.launch {
-                                snackbarHostState.showSnackbar("Debes seleccionar al menos 2 estilos.")
+                                snackbarHostState.showSnackbar("Elige al menos 1 disciplina (máximo 2).")
                             }
                         } else {
-                            // 🔥 LLAMAR AL VIEWMODEL PARA GUARDAR Y COMPLETAR EL SETUP
                             viewModel.completeSetup(
                                 username = tempUsername,
-                                favoriteStyles = tempSelectedStyles,
-                                onSuccess = onSetupComplete // Si el ViewModel tiene éxito, llama al callback
+                                favoriteStyles = tempSelectedDisciplines.take(MAX_INITIAL_DISCIPLINES),
+                                onSuccess = onSetupComplete
                             )
                         }
                     },
@@ -165,8 +169,7 @@ fun InitialSetupScreen(
                         .fillMaxWidth(0.9f)
                         .height(52.dp),
                     shape = RoundedCornerShape(12.dp),
-                    // Deshabilitar si no cumple los requisitos o si está cargando
-                    enabled = tempSelectedStyles.size >= 2 && !isLoading
+                    enabled = tempSelectedDisciplines.isNotEmpty() && !isLoading
                 ) {
                     if (isLoading) {
                         CircularProgressIndicator(
@@ -187,7 +190,7 @@ fun InitialSetupScreen(
 fun UsernameSetup(
     currentUsername: String,
     onUsernameChange: (String) -> Unit,
-    onNext: () -> Unit // Aunque el botón se maneja arriba, mantenemos onNext por si acaso
+    onNext: () -> Unit
 ) {
     OutlinedTextField(
         value = currentUsername,
@@ -195,10 +198,9 @@ fun UsernameSetup(
         label = { Text("Nombre de Usuario") },
         placeholder = { Text("ej. BailarinPro123") },
         singleLine = true,
-        // 🔥 Requisito: Campo en negritas (usando fontWeight en el estilo del texto)
         textStyle = LocalTextStyle.current.copy(
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onBackground // Texto negro
+            color = MaterialTheme.colorScheme.onBackground
         ),
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = MaterialTheme.colorScheme.primary,
@@ -208,16 +210,15 @@ fun UsernameSetup(
             .fillMaxWidth()
             .padding(bottom = 32.dp)
     )
-    // El botón de 'Siguiente' se movió a InitialSetupScreen para un layout limpio con 'weight'
 }
 
-// --- Componente: Seleccionar Estilos ---
+// --- Componente: Seleccionar Disciplinas (hasta 2) ---
 @Composable
 fun StylesSetup(
     allStyles: List<String>,
     selectedStyles: List<String>,
     onStyleToggle: (String) -> Unit,
-    modifier: Modifier = Modifier // Recibe el peso del padre
+    modifier: Modifier = Modifier
 ) {
     LazyColumn(
         modifier = modifier.fillMaxWidth(),
@@ -226,16 +227,20 @@ fun StylesSetup(
     ) {
         items(allStyles) { style ->
             val isSelected = selectedStyles.contains(style)
+            val canSelect = isSelected || selectedStyles.size < MAX_INITIAL_DISCIPLINES
 
-            // Usamos Surface para un toque más minimalista que Card
             Surface(
                 shape = RoundedCornerShape(10.dp),
-                color = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.9f) else MaterialTheme.colorScheme.surfaceContainerHigh, // Fondo gris claro/azul pálido
+                color = if (isSelected) {
+                    MaterialTheme.colorScheme.primary.copy(alpha = 0.9f)
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerHigh
+                },
                 modifier = Modifier
                     .fillMaxWidth(0.95f)
                     .height(56.dp)
                     .padding(vertical = 4.dp)
-                    .clickable { onStyleToggle(style) }
+                    .clickable(enabled = canSelect) { onStyleToggle(style) }
             ) {
                 Row(
                     modifier = Modifier
@@ -246,7 +251,11 @@ fun StylesSetup(
                 ) {
                     Text(
                         text = style,
-                        color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface, // Texto negro cuando no está seleccionado
+                        color = when {
+                            isSelected -> MaterialTheme.colorScheme.onPrimary
+                            canSelect -> MaterialTheme.colorScheme.onSurface
+                            else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)
+                        },
                         fontWeight = FontWeight.Medium,
                         fontSize = 17.sp
                     )

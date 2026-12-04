@@ -128,6 +128,11 @@ class ProfileViewModel(
             profileRepository.updateProfile(newProfile)
                 .onSuccess {
                     profile = newProfile
+                    _user.value = _user.value?.copy(
+                        name = newProfile.name,
+                        bio = newProfile.bio,
+                        favoriteStyles = newProfile.favoriteStyles
+                    ) ?: newProfile
                     onComplete?.invoke()
                 }
                 .onFailure {

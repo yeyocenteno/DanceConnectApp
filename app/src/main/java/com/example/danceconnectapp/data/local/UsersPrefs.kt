@@ -3,6 +3,7 @@ package com.example.danceconnectapp.data.local
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -24,7 +25,29 @@ class UserPrefs(private val context: Context) {
         private val KEY_USER_EMAIL = stringPreferencesKey("user_email")
         private val KEY_USERNAME = stringPreferencesKey("user_username")
         private val KEY_PROFILE_PIC_URL = stringPreferencesKey("user_profile_pic_url")
+        private val KEY_IS_GUEST = booleanPreferencesKey("is_guest")
     }
+
+    suspend fun setGuestMode(isGuest: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[KEY_IS_GUEST] = isGuest
+            if (isGuest) {
+                preferences.remove(KEY_AUTH_TOKEN)
+            }
+        }
+    }
+
+    suspend fun isGuestMode(): Boolean {
+        val preferences = context.dataStore.data.first()
+        val hasToken = !preferences[KEY_AUTH_TOKEN].isNullOrBlank()
+        return if (hasToken) false else (preferences[KEY_IS_GUEST] ?: false)
+    }
+
+    val isGuestFlow: Flow<Boolean> = context.dataStore.data
+        .map { preferences ->
+            val hasToken = !preferences[KEY_AUTH_TOKEN].isNullOrBlank()
+            if (hasToken) false else (preferences[KEY_IS_GUEST] ?: false)
+        }
 
     // ----------------------------------------------------------------
     // GUARDAR DATOS (Escritura)
@@ -34,6 +57,9 @@ class UserPrefs(private val context: Context) {
     suspend fun saveAuthToken(token: String) {
         context.dataStore.edit { preferences ->
             preferences[KEY_AUTH_TOKEN] = token
+            if (token.isNotBlank()) {
+                preferences[KEY_IS_GUEST] = false
+            }
         }
     }
 

@@ -23,9 +23,9 @@ class SetupViewModel(
      * Llama al repositorio para guardar el username y los estilos.
      */
     fun completeSetup(username: String, favoriteStyles: List<String>, onSuccess: () -> Unit) {
-        // Validación de frontend (aunque también se hace en la UI y backend)
-        if (username.isBlank() || favoriteStyles.size < 2) {
-            _setupError.value = "Faltan datos requeridos."
+        val cleanStyles = favoriteStyles.map { it.trim() }.filter { it.isNotEmpty() }.take(2)
+        if (username.isBlank() || cleanStyles.isEmpty()) {
+            _setupError.value = "Elige un nombre de usuario y al menos 1 disciplina (máximo 2)."
             return
         }
 
@@ -33,7 +33,7 @@ class SetupViewModel(
             _isLoading.value = true
             _setupError.value = null
 
-            val success = authRepo.completeInitialSetup(username, favoriteStyles)
+            val success = authRepo.completeInitialSetup(username, cleanStyles)
 
             if (success) {
                 onSuccess()

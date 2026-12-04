@@ -24,6 +24,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -35,6 +36,7 @@ import com.example.danceconnectapp.data.repository.ClassRepository
 import com.example.danceconnectapp.data.repository.ProfileRepository
 import com.example.danceconnectapp.ui.screens.classdetail.ClassDetailViewModel
 import com.example.danceconnectapp.ui.screens.classdetail.ClassDetailViewModelFactory
+import com.example.danceconnectapp.ui.theme.ElegantBrown
 import com.example.danceconnectapp.viewmodel.ProfileViewModel
 
 // =================================================================
@@ -72,6 +74,8 @@ enum class ClassCreationStep {
 @Composable
 fun ProfileScreen(
     viewModel: ProfileViewModel,
+    isGuest: Boolean = false,
+    onRequireLogin: () -> Unit = {},
     onEditProfileClick: () -> Unit,
     onLogoutSuccess: () -> Unit,
     onNavigateToFavorites: () -> Unit,
@@ -84,6 +88,42 @@ fun ProfileScreen(
     onPublisherClick: (String) -> Unit,
     onDeleteClass: (String) -> Unit // Para navegar desde el detalle
 ) {
+    if (isGuest) {
+        Scaffold(containerColor = Color.White) { paddingValues ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(paddingValues)
+                    .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    text = "Modo Invitado",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 22.sp,
+                    color = Color.Black
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "Inicia sesión o crea una cuenta para ver y editar tu perfil, administrar favoritos y publicar clases o eventos.",
+                    fontSize = 14.sp,
+                    color = Color.Gray,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(20.dp))
+                Button(
+                    onClick = onRequireLogin,
+                    colors = ButtonDefaults.buttonColors(containerColor = ElegantBrown),
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Text("Iniciar sesión / Crear cuenta", color = Color.White)
+                }
+            }
+        }
+        return
+    }
+
     // 1. Observar el estado del ViewModel
     val profile = viewModel.profile
     val loading = viewModel.loading
@@ -303,8 +343,7 @@ fun ProfileContent(
             }
         }
         Spacer(modifier = Modifier.height(8.dp))
-        Divider(thickness = 1.dp, color = Color(0xFFF0F0F0))
-        // ... (Fin de secciones de perfil) ...
+        HorizontalDivider(thickness = 1.dp, color = Color(0xFFF0F0F0))
 
         // =================================================================
         // 5. GRID DE CLASES (FEED)
@@ -330,7 +369,6 @@ fun ProfileContent(
             // ✅ CORRECCIÓN DE SEGURIDAD: Chequear si el ID NO es nulo ni vacío
             if (!classId.isNullOrEmpty()) {
 
-
                 // Usamos el ID (no nulo) para el ViewModel
                 val classDetailViewModel: ClassDetailViewModel = viewModel(
                     key = classId,
@@ -347,8 +385,6 @@ fun ProfileContent(
                     sheetState = sheetState,
                     containerColor = Color.White
                 ) {
-                    // 3. ClassDetailContent
-                    // 3. ClassDetailContent
                     ClassDetailContent(
                         classId = classId,
                         danceClass = danceClass,
@@ -356,23 +392,16 @@ fun ProfileContent(
                         viewModel = classDetailViewModel,
                         onClose = { showBottomSheet = false },
                         isFavorite = favoriteClassIds.contains(classId),
-                        // 💡 FIX APLICADO: Envolvemos la función
                         onToggleFavorite = {
-                            onToggleFavorite(classId) // Llamamos a la función (String) -> Unit
+                            onToggleFavorite(classId)
                         },
-                        // ✅ Usamos el operador Elvis para evitar pasar nulo a String
                         publisherId = danceClass.publisherId ?: "",
                         publisherUsername = danceClass.publisherUsername ?: "",
                         publisherImageUrl = danceClass.publisherImageUrl,
                         onPublisherClick = onPublisherClick,
-                        onDeleteClass = { classIdToDelete -> // 🔥 Usamos el nuevo parámetro
-                            // 1. Ejecuta la función de borrado que recibimos por hoisting
-                            onDeleteClass(classIdToDelete) // 🔥 SOLUCIÓN AL ERROR
-                            // 2. Cierra la ventana modal
+                        onDeleteClass = { classIdToDelete ->
+                            onDeleteClass(classIdToDelete)
                             showBottomSheet = false
-                            // 3. Opcional: Recargar la lista de clases publicadas del perfil
-                            // Para llamar a profileViewModel.fetchPublishedClasses(), necesitarías
-                            // pasar el ProfileViewModel o un callback de refresh a ProfileContent
                         }
                     )
                     Spacer(Modifier.height(32.dp))
@@ -410,8 +439,9 @@ fun StatColumn(count: Int, label: String) {
 
 // ⭐️ UserClassesGrid
 @Composable
-fun UserClassesGrid(classes: List<DanceClass>,
-                    onClassClick: (DanceClass) -> Unit
+fun UserClassesGrid(
+    classes: List<DanceClass>,
+    onClassClick: (DanceClass) -> Unit
 ) {
     LazyVerticalGrid(
         modifier = Modifier.fillMaxSize(),
@@ -420,10 +450,15 @@ fun UserClassesGrid(classes: List<DanceClass>,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        items(classes, key = { it.id ?: it.title }) { clase -> // Usamos title como fallback key
+        items(
+            items = classes,
+            key = { it.id ?: it.title ?: "id_desconocido" }
+        ) { clase ->
             Image(
-                painter = rememberAsyncImagePainter(clase.imageUrl),
-                contentDescription = "Clase Publicada ${clase.title}",
+                painter = rememberAsyncImagePainter(
+                    model = clase.imageUrl ?: ""
+                ),
+                contentDescription = "Clase: ${clase.title ?: "Sin nombre"}",
                 modifier = Modifier
                     .aspectRatio(1f)
                     .clickable { onClassClick(clase) }
@@ -432,12 +467,7 @@ fun UserClassesGrid(classes: List<DanceClass>,
             )
         }
     }
-
 }
-
-// =================================================================
-// 4. COMPONENTES AUXILIARES
-// =================================================================
 
 @Composable
 fun EmptyClassesMessage() {
@@ -464,7 +494,7 @@ fun EmptyClassesMessage() {
 }
 
 // =================================================================
-// 5. PLACEHOLDERS (Incluyendo el de ClassDetailContent)
+// 5. PLACEHOLDERS
 // =================================================================
 
 @Composable
@@ -500,7 +530,6 @@ fun ErrorMessage(message: String) {
     }
 }
 
-
 @Composable
 fun LogoutConfirmationDialog(
     onConfirm: () -> Unit,
@@ -524,8 +553,7 @@ fun LogoutConfirmationDialog(
         confirmButton = {
             Button(
                 onClick = onConfirm,
-                // Estilo del botón de confirmación
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error) // Rojo para confirmar el cierre
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
             ) {
                 Text("Sí, Cerrar")
             }
@@ -540,7 +568,6 @@ fun LogoutConfirmationDialog(
                 )
             }
         },
-        // Estilo general del diálogo (si el tema lo permite)
         containerColor = Color.White,
         shape = RoundedCornerShape(12.dp)
     )

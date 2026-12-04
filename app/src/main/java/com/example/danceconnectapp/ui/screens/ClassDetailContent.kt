@@ -3,30 +3,20 @@ package com.example.danceconnectapp.ui.screens
 import android.content.Intent
 import android.net.Uri
 import android.util.Log
-import android.widget.Toast // 🔥 CAMBIO SOLICITADO: Importar Toast
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarToday
+import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
@@ -35,26 +25,18 @@ import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.School
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Divider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.filled.SignalCellularAlt
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Color.Companion.Red
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -65,15 +47,30 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import coil.compose.rememberAsyncImagePainter
 import com.example.danceconnectapp.R
+import com.example.danceconnectapp.data.ArtDisciplines
 import com.example.danceconnectapp.data.model.DanceClass
 import com.example.danceconnectapp.ui.screens.classdetail.ClassDetailViewModel
+import com.example.danceconnectapp.ui.theme.DividerColor
 import com.example.danceconnectapp.ui.theme.ElegantBrown
-import kotlinx.coroutines.runBlocking
-import androidx.compose.ui.graphics.Color.Companion.Red
+import com.example.danceconnectapp.ui.theme.SecondaryTextColor
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+private fun formatReadableDate(isoDate: String?): String {
+    if (isoDate.isNullOrBlank()) return "Fecha por confirmar"
+    return try {
+        val parsed = LocalDate.parse(isoDate, DateTimeFormatter.ISO_LOCAL_DATE)
+        val formatter = DateTimeFormatter.ofPattern("EEEE, dd MMM yyyy", Locale("es", "ES"))
+        parsed.format(formatter).replaceFirstChar { it.uppercase() }
+    } catch (e: Exception) {
+        isoDate
+    }
+}
 
 @Composable
 fun ClassDetailContent(
-    classId:String,
+    classId: String,
     danceClass: DanceClass,
     navController: NavController,
     viewModel: ClassDetailViewModel,
@@ -81,33 +78,45 @@ fun ClassDetailContent(
     isFavorite: Boolean,
     onToggleFavorite: () -> Unit,
     publisherName: String = "User",
-    publisherId: String?, // ID del usuario publicador
-    publisherUsername: String?, // Nombre de usuario (ej: @bailarinx)
-    publisherImageUrl: String?, // URL de la imagen de perfil
-    onPublisherClick: (String) -> Unit, // Callback para navegar al perfil
+    publisherId: String?,
+    publisherUsername: String?,
+    publisherImageUrl: String?,
+    onPublisherClick: (String) -> Unit,
     onDeleteClass: (String) -> Unit
 ) {
     val context = LocalContext.current
     val currentUserId by viewModel.currentUserId.collectAsState()
-    val daysRemaining = getDaysRemaining(danceClass.date) // Calcular días restantes
-
-    // 🔥 Bandera para verificar si el usuario actual es el publicador
+    val daysRemaining = getDaysRemaining(danceClass.date ?: "")
     val isCurrentUserPublisher = currentUserId == danceClass.publisherId
 
-    // 🔥 CAMBIO SOLICITADO: Lógica de Toast
     val showSoonMessage: () -> Unit = {
         Toast.makeText(context, "Función disponible próximamente", Toast.LENGTH_SHORT).show()
     }
 
-    // TEMPORAL: Imprime estos valores para ver si coinciden
-    LaunchedEffect(currentUserId, publisherId) {
-        Log.d("DELETE_DEBUG", "Current User ID: $currentUserId")
-        Log.d("DELETE_DEBUG", "Publisher ID: $publisherId")
-        Log.d("DELETE_DEBUG", "Is Publisher: ${currentUserId == publisherId}")
+    var showFullScreenImage by remember { mutableStateOf(false) }
+
+    // Resolución de disciplina, subdisciplina y color sutil
+    val resolvedDiscipline = danceClass.discipline?.takeIf { it.isNotBlank() }
+        ?: danceClass.style?.takeIf { it.isNotBlank() }
+        ?: "Disciplina artística"
+    val resolvedSubdiscipline = danceClass.subdiscipline?.takeIf { it.isNotBlank() }
+    val subtleDisciplineColor = ArtDisciplines.findByName(danceClass.discipline)?.color ?: ElegantBrown
+
+    // Resolución de horario opcional
+    val scheduleText = when {
+        !danceClass.startTime.isNullOrBlank() && !danceClass.endTime.isNullOrBlank() ->
+            "${danceClass.startTime} – ${danceClass.endTime}"
+        !danceClass.startTime.isNullOrBlank() ->
+            "Inicia a las ${danceClass.startTime}"
+        else -> null
     }
 
-    // 🔥 ESTADO para controlar la visibilidad del diálogo de imagen completa
-    var showFullScreenImage by remember { mutableStateOf(false) }
+    val daysBadgeText = when (daysRemaining) {
+        null -> null
+        0L -> "¡Es HOY!"
+        1L -> "Mañana"
+        else -> "Faltan $daysRemaining días"
+    }
 
     Column(
         modifier = Modifier
@@ -115,12 +124,11 @@ fun ClassDetailContent(
             .verticalScroll(rememberScrollState())
             .padding(bottom = 32.dp)
     ) {
-        // Imagen Principal (AHORA CLICKEABLE)
+        // --- 1. IMAGEN PRINCIPAL + TÍTULO + BADGE SUTIL DE DISCIPLINA ---
         Box(
             modifier = Modifier
-                .height(250.dp)
+                .height(260.dp)
                 .fillMaxWidth()
-                // 🔥 HACER CLIC EN LA IMAGEN ABRE EL DIÁLOGO
                 .clickable { showFullScreenImage = true }
         ) {
             Image(
@@ -129,57 +137,110 @@ fun ClassDetailContent(
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop
             )
-            // Degradado (sin cambios)
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(androidx.compose.ui.graphics.Brush.verticalGradient(
-                        colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.7f)),
-                        startY = 300f
-                    ))
-            )
-            // Botones de cerrar y favorito (sin cambios)
-            IconButton(onClick = onClose, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.5f))) { Icon(Icons.Filled.Close, contentDescription = "Cerrar", tint = Color.White) }
-            IconButton(onClick = onToggleFavorite, modifier = Modifier.align(Alignment.TopStart).padding(8.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.5f))) { Icon(imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder, contentDescription = "Toggle Favorite", tint = if (isFavorite) Color.Red else Color.White) }
-
-            if (isCurrentUserPublisher && !danceClass.id.isNullOrEmpty()) {
-                // 🔥 MODIFICACIÓN DE POSICIONAMIENTO Y ESPACIO
-                IconButton(
-                    onClick = { onDeleteClass(danceClass.id!!) },
-                    modifier = Modifier
-                        // Lo alineamos a la derecha
-                        .align(Alignment.TopEnd)
-                        // Ajustamos el padding derecho (end) para crear el espacio.
-                        // El botón 'Cerrar' tiene 8.dp de padding + su tamaño.
-                        // Usaremos 56.dp de offset para separarlo 8.dp del botón 'Cerrar'.
-                        .padding(top = 8.dp, end = 59.dp)
-                        .clip(CircleShape)
-                        // Fondo rojo sutil
-                        .background(Red.copy(alpha = 0.5f))
-                ) {
-                    Icon(
-                        Icons.Filled.Delete,
-                        contentDescription = "Borrar Clase",
-                        tint = Color.White
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.78f)),
+                            startY = 240f
+                        )
                     )
+            )
+
+            // Botón Favorito (izq)
+            IconButton(
+                onClick = onToggleFavorite,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(10.dp)
+                    .clip(CircleShape)
+                    .background(Color.Black.copy(alpha = 0.5f))
+            ) {
+                Icon(
+                    imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                    contentDescription = "Favorito",
+                    tint = if (isFavorite) Color.Red else Color.White
+                )
+            }
+
+            // Botón Borrar (si es publicador)
+            if (isCurrentUserPublisher && !danceClass.id.isNullOrEmpty()) {
+                IconButton(
+                    onClick = { onDeleteClass(danceClass.id) },
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 10.dp, end = 60.dp)
+                        .clip(CircleShape)
+                        .background(Red.copy(alpha = 0.65f))
+                ) {
+                    Icon(Icons.Filled.Delete, contentDescription = "Borrar Clase", tint = Color.White)
                 }
             }
 
-            Text(
-                text = danceClass.title,
-                color = Color.White,
-                fontWeight = FontWeight.ExtraBold,
-                fontSize = 28.sp,
+            // Botón Cerrar (der)
+            IconButton(
+                onClick = onClose,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(10.dp)
+                    .clip(CircleShape)
+                    .background(Color.Black.copy(alpha = 0.5f))
+            ) {
+                Icon(Icons.Filled.Close, contentDescription = "Cerrar", tint = Color.White)
+            }
+
+            // Título + Disciplina/Subdisciplina en la parte inferior de la foto
+            Column(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
                     .padding(16.dp)
-            )
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color.White.copy(alpha = 0.92f))
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(subtleDisciplineColor)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = resolvedDiscipline,
+                        color = Color.Black,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp
+                    )
+                    if (resolvedSubdiscipline != null) {
+                        Text(
+                            text = " · $resolvedSubdiscipline",
+                            color = Color.DarkGray,
+                            fontWeight = FontWeight.Normal,
+                            fontSize = 11.sp
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Text(
+                    text = danceClass.title ?: "Sin título",
+                    color = Color.White,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 26.sp,
+                    lineHeight = 30.sp
+                )
+            }
         }
 
         Column(modifier = Modifier.padding(16.dp)) {
 
-            // 1. USUARIO PUBLICADOR (sin cambios)
-            // 🔥 1. USUARIO PUBLICADOR (NUEVA IMPLEMENTACIÓN)
+            // --- 2. PUBLICADOR ---
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
@@ -188,141 +249,220 @@ fun ClassDetailContent(
                         val id = danceClass.publisherId
                         if (id != null) {
                             if (id == currentUserId) {
-                                // 🔥 CORRECCIÓN: Usar la ruta de navegación real
                                 navController.navigate("profile")
-                                // Perfil propio
                             } else {
-                                onPublisherClick(id)       // Perfil público
+                                onPublisherClick(id)
                             }
                         }
                     }
                     .padding(vertical = 4.dp)
             ) {
-                // IMAGEN DE PERFIL CIRCULAR
                 Image(
                     painter = rememberAsyncImagePainter(publisherImageUrl),
-                    contentDescription = "Perfil de ${publisherUsername}",
+                    contentDescription = "Perfil de $publisherUsername",
                     modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape) // Recorte circular
-                        .border(1.dp, ElegantBrown, CircleShape), // Borde café elegante
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .border(1.dp, ElegantBrown, CircleShape),
                     contentScale = ContentScale.Crop
                 )
-
                 Spacer(modifier = Modifier.width(12.dp))
-
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Publicado por:",
-                        fontWeight = FontWeight.Normal,
-                        color = Color.Gray,
-                        fontSize = 12.sp
+                        text = "Publicado por",
+                        color = SecondaryTextColor,
+                        fontSize = 11.sp
                     )
-                    // 🔥 NOMBRE DE USUARIO
                     Text(
-                        text = publisherUsername ?: "username unknown", // ⬅️ Usar el operador Elvis
+                        text = publisherUsername ?: "Usuario",
                         fontWeight = FontWeight.SemiBold,
-                        color = ElegantBrown, // Resaltar el nombre de usuario
-                        fontSize = 16.sp
+                        color = ElegantBrown,
+                        fontSize = 15.sp
                     )
                 }
-
-                Spacer(modifier = Modifier.weight(1f))
-
-                // Icono para indicar que es clickeable
-                Icon(
-                    Icons.Filled.ChevronRight,
-                    contentDescription = "Ir al perfil",
-                    tint = Color.Gray
-                )
+                Icon(Icons.Filled.ChevronRight, contentDescription = "Ir al perfil", tint = Color.Gray)
             }
-            Spacer(modifier = Modifier.height(12.dp))
-            Divider()
-            Spacer(modifier = Modifier.height(12.dp))
 
-            // 🔥 2. FECHA DESTACADA (Tarjeta con colores café)
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // --- 3. TARJETA DESTACADA: CUÁNDO ES, HORA Y DÍAS RESTANTES ---
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                // 🔥 Cambio de colores a tonos café (ElegantBrown)
-                colors = CardDefaults.cardColors(containerColor = ElegantBrown.copy(alpha = 0.1f)),
-                border = BorderStroke(1.dp, ElegantBrown.copy(alpha = 0.3f)),
-                shape = RoundedCornerShape(8.dp)
+                colors = CardDefaults.cardColors(containerColor = ElegantBrown.copy(alpha = 0.08f)),
+                border = BorderStroke(1.dp, ElegantBrown.copy(alpha = 0.25f)),
+                shape = RoundedCornerShape(12.dp)
             ) {
-                Row(
-                    modifier = Modifier.padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Icon(
-                        Icons.Filled.CalendarToday,
-                        contentDescription = "Fecha de Clase",
-                        // 🔥 Ícono en color café
-                        tint = ElegantBrown,
-                        modifier = Modifier.size(24.dp)
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Text(
-                        text = "Fecha: ${danceClass.date}",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp,
-                        color = Color.Black,
-                        modifier = Modifier.weight(1f)
-                    )
-                    if (daysRemaining != null) {
-                        Text(
-                            text = if (daysRemaining == 0L) "¡HOY!" else "(${daysRemaining} Días Restantes)",
-                            fontWeight = FontWeight.ExtraBold,
-                            // 🔥 Texto de días restantes en color café
-                            color = ElegantBrown,
-                            fontSize = 14.sp
-                        )
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(
+                                Icons.Filled.CalendarToday,
+                                contentDescription = "Fecha",
+                                tint = ElegantBrown,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Column {
+                                Text(
+                                    text = "Fecha del evento",
+                                    fontSize = 11.sp,
+                                    color = Color.DarkGray
+                                )
+                                Text(
+                                    text = formatReadableDate(danceClass.date),
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 15.sp,
+                                    color = Color.Black
+                                )
+                            }
+                        }
+
+                        if (daysBadgeText != null) {
+                            Surface(
+                                color = ElegantBrown,
+                                shape = RoundedCornerShape(20.dp)
+                            ) {
+                                Text(
+                                    text = daysBadgeText,
+                                    color = Color.White,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.sp,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    // Fila de horario (solo si el usuario puso hora de inicio / fin)
+                    if (scheduleText != null) {
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Divider(color = ElegantBrown.copy(alpha = 0.15f))
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                Icons.Filled.Schedule,
+                                contentDescription = "Horario",
+                                tint = ElegantBrown,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Column {
+                                Text(
+                                    text = "Horario",
+                                    fontSize = 11.sp,
+                                    color = Color.DarkGray
+                                )
+                                Text(
+                                    text = scheduleText,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 14.sp,
+                                    color = Color.Black
+                                )
+                            }
+                        }
                     }
                 }
             }
 
             Spacer(modifier = Modifier.height(16.dp))
-            Divider() // 🔥 CAMBIO SOLICITADO: Divider entre Fecha e Instructor
-            Spacer(modifier = Modifier.height(16.dp))
 
-            // 3. INFO INSTRUCTOR Y DESCRIPCIÓN (sin cambios)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.School, contentDescription = null, tint = ElegantBrown)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "Instructor: ${danceClass.instructorName}",
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 16.sp,
-                    color = ElegantBrown
-                )
+            // --- 4. FICHA DE DETALLES CLAVE (DISCIPLINA, NIVEL, INSTRUCTOR, UBICACIÓN) ---
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFFFAFAFA)),
+                border = BorderStroke(1.dp, DividerColor),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    // Disciplina + Subdisciplina en texto más pequeño
+                    DetailInfoRow(
+                        icon = Icons.Filled.Category,
+                        label = "Disciplina",
+                        value = resolvedDiscipline,
+                        subValue = resolvedSubdiscipline,
+                        accentColor = subtleDisciplineColor
+                    )
+
+                    if (!danceClass.difficulty.isNullOrBlank()) {
+                        DetailInfoRow(
+                            icon = Icons.Filled.SignalCellularAlt,
+                            label = "Nivel",
+                            value = danceClass.difficulty
+                        )
+                    }
+
+                    if (!danceClass.instructorName.isNullOrBlank()) {
+                        DetailInfoRow(
+                            icon = Icons.Filled.School,
+                            label = "Instructor / Guía",
+                            value = danceClass.instructorName
+                        )
+                    }
+
+                    val fullLocation = listOfNotNull(
+                        danceClass.location?.takeIf { it.isNotBlank() },
+                        danceClass.address?.takeIf { it.isNotBlank() }
+                    ).joinToString(" · ")
+
+                    if (fullLocation.isNotBlank()) {
+                        DetailInfoRow(
+                            icon = Icons.Filled.Place,
+                            label = "Ubicación",
+                            value = fullLocation
+                        )
+                    }
+                }
             }
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(text = "${danceClass.style} - Nivel ${danceClass.difficulty}", color = Color.Gray)
-            Spacer(modifier = Modifier.height(16.dp))
-            Text(text = "Sobre la clase", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(text = danceClass.description, lineHeight = 22.sp, color = Color.DarkGray)
 
-            Spacer(modifier = Modifier.height(24.dp))
-            Divider()
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(18.dp))
 
-            // 4. BOTONES DE ACCIÓN
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                // 🔥 CAMBIO SOLICITADO: Usar showSoonMessage en los clicks
+            // --- 5. DESCRIPCIÓN ---
+            Text(
+                text = "Sobre la clase",
+                fontWeight = FontWeight.Bold,
+                fontSize = 17.sp,
+                color = Color.Black
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = danceClass.description?.takeIf { it.isNotBlank() }
+                    ?: "Esta clase no tiene descripción.",
+                lineHeight = 22.sp,
+                fontSize = 14.sp,
+                color = Color.DarkGray
+            )
+
+            Spacer(modifier = Modifier.height(22.dp))
+            Divider(color = DividerColor)
+            Spacer(modifier = Modifier.height(18.dp))
+
+            // --- 6. BOTONES DE ACCIÓN ---
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {
                 ActionButton(icon = Icons.Filled.EventAvailable, text = "Reservar", onClick = showSoonMessage)
                 ActionButton(icon = Icons.Filled.Email, text = "Contactar", onClick = showSoonMessage)
                 ActionButton(icon = Icons.Filled.Chat, text = "Mensaje", onClick = showSoonMessage)
             }
 
-            // 🔥 NUEVO DIVIDER
-            Spacer(modifier = Modifier.height(24.dp))
-            Divider()
-            Spacer(modifier = Modifier.height(24.dp))
+            // --- 7. SPOTIFY ---
+            if (!danceClass.spotifyPlaylistUrl.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(22.dp))
+                Divider(color = DividerColor)
+                Spacer(modifier = Modifier.height(16.dp))
 
-
-            // 🔥 5. SECCIÓN DE PLAYLIST DE SPOTIFY (MODIFICADA)
-            if (danceClass.spotifyPlaylistUrl != null) {
-                Text(text = "Música de la clase", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Text(text = "Música de la clase", fontWeight = FontWeight.Bold, fontSize = 17.sp)
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Button(
@@ -331,30 +471,78 @@ fun ClassDetailContent(
                         context.startActivity(intent)
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1DB954)),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    // Asumiendo que spotify_logo_placeholder es el ícono SVG o PNG sin fondo.
                     Icon(
                         painter = painterResource(id = R.drawable.spotify_logo_placeholder),
                         contentDescription = "Abrir Playlist en Spotify",
                         tint = Color.White,
-                        modifier = Modifier.size(24.dp)
+                        modifier = Modifier.size(22.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Abrir en Spotify", color = Color.White)
+                    Text("Abrir en Spotify", color = Color.White, fontWeight = FontWeight.SemiBold)
                 }
-                Spacer(modifier = Modifier.height(12.dp))
             }
         }
     }
 
-    // 🔥 DIÁLOGO DE IMAGEN COMPLETA
     if (showFullScreenImage) {
         FullScreenImageDialog(
-            imageUrl = danceClass.imageUrl,
+            imageUrl = danceClass.imageUrl ?: "",
             onDismiss = { showFullScreenImage = false }
         )
+    }
+}
+
+@Composable
+private fun DetailInfoRow(
+    icon: ImageVector,
+    label: String,
+    value: String,
+    subValue: String? = null,
+    accentColor: Color = ElegantBrown
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(accentColor.copy(alpha = 0.1f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                tint = accentColor,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+        Spacer(modifier = Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = label,
+                fontSize = 11.sp,
+                color = SecondaryTextColor
+            )
+            Text(
+                text = value,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = Color.Black
+            )
+            if (!subValue.isNullOrBlank()) {
+                Text(
+                    text = subValue,
+                    fontSize = 12.sp,
+                    color = Color.Gray
+                )
+            }
+        }
     }
 }
 
@@ -364,7 +552,7 @@ fun ActionButton(icon: ImageVector, text: String, onClick: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.clickable(onClick = onClick)
     ) {
-        Icon(icon, contentDescription = text, tint = ElegantBrown, modifier = Modifier.size(36.dp))
+        Icon(icon, contentDescription = text, tint = ElegantBrown, modifier = Modifier.size(34.dp))
         Spacer(modifier = Modifier.height(4.dp))
         Text(text, fontSize = 12.sp, color = ElegantBrown, fontWeight = FontWeight.Medium)
     }
