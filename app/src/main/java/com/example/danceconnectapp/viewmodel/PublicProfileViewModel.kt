@@ -72,7 +72,7 @@ class PublicProfileViewModel(
                     // 5. Reversión si la API falla
                     profile = currentProfile
                     val code = response.code()
-                    Log.e("FOLLOW_ERROR", "Error $code: ${response.message()}")
+                    Log.e("FOLLOW_ERROR", "Error al actualizar seguimiento: HTTP $code")
                     error = "Fallo al actualizar el seguimiento. Código: $code" // Mostrar el código de error
                 }
                 // Si es successful, el estado optimista se mantiene.

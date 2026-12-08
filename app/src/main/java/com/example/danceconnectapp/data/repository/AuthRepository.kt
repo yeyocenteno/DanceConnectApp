@@ -44,17 +44,14 @@ class AuthRepository(
                     loginData.name?.let { prefs.saveUsername(it) }
                     //loginData.?.let { prefs.saveProfilePictureUrl(it) }
 
-                    Log.d("AuthRepository", "Login exitoso para: ${loginData.email}. Nuevo usuario: ${loginData.isNewUser}")
-
                     // 🔥 Retornar el estado del login y si es un usuario nuevo
                     LoginResult(isSuccess = true, isNewUser = loginData.isNewUser)
                 } else {
-                    val errorMsg = response.errorBody()?.string() ?: "Error desconocido del servidor"
-                    Log.e("AuthRepository", "Error en login: $errorMsg")
+                    Log.e("AuthRepository", "Error en login: HTTP ${response.code()}")
                     LoginResult(isSuccess = false, error = "Error en login: ${response.code()}")
                 }
             } catch (e: Exception) {
-                Log.e("AuthRepository", "Excepción de red: ${e.message}")
+                Log.e("AuthRepository", "Error al conectar con el servicio de login.")
                 LoginResult(isSuccess = false, error = e.message)
             }
         }
@@ -67,15 +64,13 @@ class AuthRepository(
                 val response = api.completeInitialSetup(request)
 
                 if (response.isSuccessful) {
-                    Log.d("AuthRepository", "Configuración inicial guardada para $username.")
                     return@withContext true
                 } else {
-                    val errorMsg = response.errorBody()?.string() ?: "Error desconocido al guardar configuración."
-                    Log.e("AuthRepository", "Error al guardar setup: $errorMsg")
+                    Log.e("AuthRepository", "Error al guardar configuración: HTTP ${response.code()}")
                     return@withContext false
                 }
-            } catch (e: Exception) {
-                Log.e("AuthRepository", "Excepción de red al guardar setup: ${e.message}")
+            } catch (_: Exception) {
+                Log.e("AuthRepository", "Error de conexión al guardar configuración.")
                 return@withContext false
             }
         }

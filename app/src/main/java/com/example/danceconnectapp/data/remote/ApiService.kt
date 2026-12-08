@@ -10,6 +10,7 @@ import com.example.danceconnectapp.data.model.PlaylistSearchResponse
 import com.example.danceconnectapp.ui.screens.UserProfile
 // import com.example.danceconnectapp.viewmodel.PlaylistViewModel // Nota: Evita usar ViewModels en la capa de API, usa un modelo de datos (Playlist)
 
+import okhttp3.RequestBody
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -46,10 +47,7 @@ interface ApiService {
 
     // Crear/Guardar una nueva clase
     @POST("classes")
-    suspend fun saveClass(@Body newClass: DanceClass): Response<Unit>
-
-    @POST("clases")
-    suspend fun createClass(@Body classData: DanceClass): Response<DanceClass>
+    suspend fun saveClass(@Body newClass: RequestBody): Response<DanceClass>
 
     // Borrar una clase
     @DELETE("classes/{id}")

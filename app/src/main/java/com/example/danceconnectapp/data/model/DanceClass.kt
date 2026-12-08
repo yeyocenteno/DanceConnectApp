@@ -1,12 +1,12 @@
 package com.example.danceconnectapp.data.model
 
 data class DanceClass(
-    val id: String?,
-    val title: String?, // Ahora es anulable
-    val style: String?,
-    val difficulty: String?,
-    val date: String?,
-    val imageUrl: String?,
+    val id: String? = null,
+    val title: String? = null,
+    val style: String? = null,
+    val difficulty: String? = null,
+    val date: String? = null,
+    val imageUrl: String? = null,
 
     // 🔥 CAMPOS REQUERIDOS DEL PUBLICADOR (Usuario que creó la clase)
     val publisherId: String? = null, // 🔥 CAMBIO: Habilitar anulabilidad (String?)
@@ -14,18 +14,18 @@ data class DanceClass(
     val publisherImageUrl: String? = null, // URL de la imagen de perfil del publicador
 
     // --- CAMPOS DE DETALLE EXISTENTES ---
-    val instructorName: String?,
-    val description: String?,
-    val spotifyPlaylistUrl: String?,
-    val publishDate: String?,
+    val instructorName: String? = null,
+    val description: String? = null,
+    val spotifyPlaylistUrl: String? = null,
+    val publishDate: String? = null,
 
     // 💡 CAMPOS ADICIONALES IMPORTANTES
-    val time: String?,
-    val location: String?,
-    val address: String?,
-    val capacity: Int?,
-    val price: Double?,
-    val currency: String?,
+    val time: String? = null,
+    val location: String? = null,
+    val address: String? = null,
+    val capacity: Int? = null,
+    val price: Double? = null,
+    val currency: String? = null,
 
     // 🎨 DISCIPLINA, SUBDISCIPLINA Y HORARIO OPCIONAL
     val discipline: String? = null,
@@ -41,4 +41,5 @@ data class DanceClass(
     val postType: String = "class", // "class" | "event"
     val isFree: Boolean = false,
     val eventDate: String? = null,
+    val free: Boolean? = null,
 )

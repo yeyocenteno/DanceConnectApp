@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
@@ -99,7 +100,7 @@ fun handleGoogleSignInSuccess(
             }
 
         } catch (e: Exception) {
-            Log.e("AuthFlow", "Fallo de conexión de red", e)
+            Log.e("AuthFlow", "Fallo de conexión de red")
             Toast.makeText(context, "Error de red: ¿Está Flask corriendo en la IP correcta?", Toast.LENGTH_LONG).show()
         }
     }
@@ -163,7 +164,7 @@ fun AppNavigation() {
             val intent = Intent(Intent.ACTION_VIEW, Uri.parse(playlistUri))
             context.startActivity(intent)
         } catch (e: Exception) {
-            Log.e("SpotifyOpen", "Error al intentar abrir Spotify con URI: $playlistUri", e)
+            Log.e("SpotifyOpen", "No se pudo abrir Spotify.")
         }
     }
 
@@ -214,7 +215,7 @@ fun AppNavigation() {
                         )
                     }
                 } catch (e: ApiException) {
-                    Log.e("AuthFlow", "Error en Google Sign-In: ${e.statusCode}", e)
+                    Log.e("AuthFlow", "Error en Google Sign-In: ${e.statusCode}")
                 }
             }
 
@@ -281,8 +282,6 @@ fun AppNavigation() {
                 onToggleFavorite = homeViewModel::toggleFavorite,
                 navController = navController,
                 onPublisherClick = { publisherId ->
-                    Log.d("NavClick", "Mi ID (User.id): ${currentUser?.id}")
-                    Log.d("NavClick", "ID Publicador: $publisherId")
                     if (!isGuest && currentUser?.id == publisherId) {
                         navController.navigate("profile")
                     } else {
@@ -374,16 +373,19 @@ fun AppNavigation() {
             enterTransition = { slideInHorizontally(initialOffsetX = { it }, animationSpec = tween(400)) },
             popExitTransition = { slideOutHorizontally(targetOffsetX = { it }, animationSpec = tween(400)) }
         ) {
+            val publishError = remember { mutableStateOf<String?>(null) }
             AddClassScreen(
+                isPublishing = homeViewModel.isPublishing,
+                publishError = publishError.value,
                 onClassCreated = { newClass ->
-                    homeViewModel.createClass(newClass) {
-                        Toast.makeText(context, "Clase publicada con éxito!", Toast.LENGTH_SHORT).show()
+                    publishError.value = null
+                    homeViewModel.createClass(newClass, onError = { publishError.value = it }) { published ->
+                        val message = if (published.postType == "event") "Evento publicado." else "Clase publicada."
+                        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
                         navController.popBackStack()
                     }
                 },
-                onDismiss = {
-                    navController.popBackStack()
-                }
+                onDismiss = { navController.popBackStack() },
             )
         }
 
@@ -429,7 +431,6 @@ fun AppNavigation() {
                 Toast.makeText(context, "Error: ID de usuario no proporcionado.", Toast.LENGTH_SHORT).show()
                 navController.popBackStack()
             } else {
-                Log.d("NavCheck", "Navegando a PublicProfile con ID: $userId")
                 PublicProfileScreen(
                     userId = userId,
                     apiService = apiService,
