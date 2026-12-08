@@ -38,7 +38,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Color.Companion.Red
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -167,46 +166,27 @@ fun ClassDetailContent(
                     )
             )
 
-            // Botón Favorito (izq)
-            IconButton(
+            DetailHeaderAction(
+                icon = if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                contentDescription = "Favorito",
                 onClick = onToggleFavorite,
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(10.dp)
-                    .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = 0.5f))
-            ) {
-                Icon(
-                    imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                    contentDescription = "Favorito",
-                    tint = if (isFavorite) Color.Red else Color.White
-                )
-            }
+                tint = if (isFavorite) Color.Red else Color.White,
+                modifier = Modifier.align(Alignment.TopStart).padding(10.dp),
+            )
 
-            // Botón Borrar (si es publicador)
-            if (isCurrentUserPublisher && !danceClass.id.isNullOrEmpty()) {
-                IconButton(
-                    onClick = { onDeleteClass(danceClass.id) },
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(top = 10.dp, end = 60.dp)
-                        .clip(CircleShape)
-                        .background(Red.copy(alpha = 0.65f))
-                ) {
-                    Icon(Icons.Filled.Delete, contentDescription = "Borrar Clase", tint = Color.White)
+            Row(
+                modifier = Modifier.align(Alignment.TopEnd).padding(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                if (isCurrentUserPublisher && !danceClass.id.isNullOrEmpty()) {
+                    DetailHeaderAction(
+                        icon = Icons.Filled.Delete,
+                        contentDescription = "Borrar publicación",
+                        onClick = { onDeleteClass(danceClass.id) },
+                        background = MaterialTheme.colorScheme.error.copy(alpha = 0.8f),
+                    )
                 }
-            }
-
-            // Botón Cerrar (der)
-            IconButton(
-                onClick = onClose,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(10.dp)
-                    .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = 0.5f))
-            ) {
-                Icon(Icons.Filled.Close, contentDescription = "Cerrar", tint = Color.White)
+                DetailHeaderAction(Icons.Filled.Close, "Cerrar", onClick = onClose)
             }
 
             // Título + Disciplina/Subdisciplina en la parte inferior de la foto
@@ -420,7 +400,9 @@ fun ClassDetailContent(
                         accentColor = subtleDisciplineColor
                     )
 
-                    if (!danceClass.difficulty.isNullOrBlank()) {
+                    if (!danceClass.difficulty.isNullOrBlank() &&
+                        !(danceClass.isEvent && danceClass.difficulty == EVENT_DIFFICULTY)
+                    ) {
                         DetailInfoRow(
                             icon = Icons.Filled.SignalCellularAlt,
                             label = "Nivel",
@@ -521,6 +503,25 @@ fun ClassDetailContent(
             imageUrl = remoteImage,
             onDismiss = { showFullScreenImage = false }
         )
+    }
+}
+
+@Composable
+private fun DetailHeaderAction(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    tint: Color = Color.White,
+    background: Color = Color.Black.copy(alpha = 0.5f),
+) {
+    IconButton(onClick = onClick, modifier = modifier.size(48.dp)) {
+        Box(
+            modifier = Modifier.size(36.dp).background(background, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, contentDescription = contentDescription, tint = tint, modifier = Modifier.size(18.dp))
+        }
     }
 }
 

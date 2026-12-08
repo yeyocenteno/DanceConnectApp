@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.DirectionsWalk
+import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.LibraryMusic
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.MovieCreation
@@ -58,6 +59,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -890,18 +892,15 @@ fun HomeScreen(
 
                                                     Spacer(modifier = Modifier.height(4.dp))
 
-                                                    if (!danceClass.difficulty.isNullOrBlank()) {
-                                                        Text(
-                                                            text = danceClass.difficulty,
-                                                            color = Color.DarkGray,
-                                                            fontSize = 12.sp
-                                                        )
-                                                    }
-
                                                     if (danceClass.isEvent) {
-                                                        Text("Evento", color = ElegantBrown, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                                                         danceClass.scheduledDateForDetail()?.let { day ->
-                                                            Text(formatReadableDate(day), color = Color.DarkGray, fontSize = 12.sp)
+                                                            Text(
+                                                                text = formatReadableDate(day),
+                                                                color = Color.DarkGray,
+                                                                fontSize = 12.sp,
+                                                                maxLines = 2,
+                                                                overflow = TextOverflow.Ellipsis,
+                                                            )
                                                         }
                                                         danceClass.priceLabel()?.let { price ->
                                                             Text(price, color = ElegantBrown, fontSize = 12.sp, fontWeight = FontWeight.Bold)
@@ -927,6 +926,24 @@ fun HomeScreen(
                                                         }
                                                     }
                                                 }
+                                            }
+                                        }
+
+                                        if (danceClass.isEvent) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .align(Alignment.TopStart)
+                                                    .padding(8.dp)
+                                                    .size(28.dp)
+                                                    .background(Color.White.copy(alpha = 0.9f), CircleShape),
+                                                contentAlignment = Alignment.Center,
+                                            ) {
+                                                Icon(
+                                                    Icons.Outlined.Event,
+                                                    contentDescription = "Evento",
+                                                    tint = ElegantBrown,
+                                                    modifier = Modifier.size(15.dp),
+                                                )
                                             }
                                         }
 

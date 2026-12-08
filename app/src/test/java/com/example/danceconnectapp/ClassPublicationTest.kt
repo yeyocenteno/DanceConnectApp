@@ -73,6 +73,24 @@ class ClassPublicationTest {
     }
 
     @Test
+    fun eventUsesTheBackendDifficultyWithoutASelection() {
+        for (previousSelection in listOf("", "Avanzado")) {
+            val event = requireNotNull(
+                form.copy(type = PublicationType.EVENT, difficulty = previousSelection).toDanceClass()
+            ).asJson()
+            assertEquals("event", event.get("postType").asString)
+            assertEquals("No aplica", event.get("difficulty").asString)
+        }
+    }
+
+    @Test
+    fun classKeepsTheDifficultySelectedInAdvancedOptions() {
+        val publication = requireNotNull(form.copy(difficulty = "Avanzado").toDanceClass())
+        assertEquals("Avanzado", publication.asJson().get("difficulty").asString)
+        assertNull(form.copy(difficulty = "").toDanceClass())
+    }
+
+    @Test
     fun eventDateIncludesStartTimeWithoutZoneOrSeconds() {
         val publication = requireNotNull(
             form.copy(type = PublicationType.EVENT, startTime = "23:30", price = "125,50").toDanceClass()

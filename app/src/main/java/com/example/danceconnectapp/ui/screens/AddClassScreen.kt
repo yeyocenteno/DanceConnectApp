@@ -107,7 +107,7 @@ fun AddClassScreen(
     var selectedDiscipline by remember { mutableStateOf(ArtDisciplines.all.firstOrNull()?.name ?: "") }
     var selectedSubdiscipline by remember { mutableStateOf<String?>(null) }
 
-    var difficulty by remember { mutableStateOf("") }
+    var difficulty by remember { mutableStateOf(DEFAULT_CLASS_DIFFICULTY) }
     var instructor by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
     var spotifyUrl by remember { mutableStateOf("") }
@@ -137,7 +137,7 @@ fun AddClassScreen(
         "Intermedio",
         "Avanzado",
         "MasterClass",
-        "Nivel Abierto",
+        DEFAULT_CLASS_DIFFICULTY,
         "No aplica"
     )
 
@@ -656,7 +656,6 @@ private fun DetailsFormStep(
     onCurrencyChange: (String) -> Unit
 ) {
     var expandedDiscipline by remember { mutableStateOf(false) }
-    var expandedDifficulty by remember { mutableStateOf(false) }
     val isEvent = publicationType == PublicationType.EVENT
     val dateFormatter = remember { DateTimeFormatter.ofPattern("EEEE, dd MMM yyyy", Locale.forLanguageTag("es-MX")) }
     val dateText = selectedDate?.format(dateFormatter)
@@ -821,38 +820,6 @@ private fun DetailsFormStep(
                     }
                 }
 
-                // --- DIFICULTAD ---
-                ExposedDropdownMenuBox(
-                    expanded = expandedDifficulty,
-                    onExpandedChange = { expandedDifficulty = !expandedDifficulty },
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
-                ) {
-                    TextField(
-                        readOnly = true,
-                        value = difficulty,
-                        onValueChange = { },
-                        label = { Text("Dificultad") },
-                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedDifficulty) },
-                        modifier = Modifier.menuAnchor().fillMaxWidth(),
-                        colors = minimalistColors
-                    )
-                    ExposedDropdownMenu(
-                        expanded = expandedDifficulty,
-                        onDismissRequest = { expandedDifficulty = false },
-                        modifier = Modifier.background(WhiteCard)
-                    ) {
-                        difficultyOptions.forEach { selectionOption ->
-                            DropdownMenuItem(
-                                text = { Text(selectionOption) },
-                                onClick = {
-                                    onDifficultyChange(selectionOption)
-                                    expandedDifficulty = false
-                                }
-                            )
-                        }
-                    }
-                }
-
                 // --- INSTRUCTOR ---
                 TextField(
                     value = instructor,
@@ -953,7 +920,7 @@ private fun DetailsFormStep(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = "Opciones Avanzadas",
+                            text = "Opciones avanzadas",
                             fontWeight = FontWeight.SemiBold,
                             color = AlmostBlack,
                             fontSize = 14.sp
@@ -967,6 +934,40 @@ private fun DetailsFormStep(
                 }
 
                 if (showAdvancedOptions) {
+                    if (!isEvent) {
+                        var expandedDifficulty by remember { mutableStateOf(false) }
+                        ExposedDropdownMenuBox(
+                            expanded = expandedDifficulty,
+                            onExpandedChange = { expandedDifficulty = !expandedDifficulty },
+                            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+                        ) {
+                            TextField(
+                                readOnly = true,
+                                value = difficulty,
+                                onValueChange = { },
+                                label = { Text("Dificultad") },
+                                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedDifficulty) },
+                                modifier = Modifier.menuAnchor().fillMaxWidth(),
+                                colors = minimalistColors
+                            )
+                            ExposedDropdownMenu(
+                                expanded = expandedDifficulty,
+                                onDismissRequest = { expandedDifficulty = false },
+                                modifier = Modifier.background(WhiteCard)
+                            ) {
+                                difficultyOptions.forEach { selectionOption ->
+                                    DropdownMenuItem(
+                                        text = { Text(selectionOption) },
+                                        onClick = {
+                                            onDifficultyChange(selectionOption)
+                                            expandedDifficulty = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+
                     // --- HORARIO OPCIONAL (SOLO INICIO O INICIO Y FIN) ---
                     Row(
                         modifier = Modifier
