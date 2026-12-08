@@ -1,6 +1,5 @@
 package com.example.danceconnectapp.data.api
 
-import android.util.Log
 import com.example.danceconnectapp.data.local.UserPrefs
 import okhttp3.Interceptor
 import okhttp3.Response
@@ -19,9 +18,6 @@ class AuthInterceptor(
 
         // 🔥 CORRECCIÓN: Eliminar comillas dobles si se guardaron por error
         token = token.replace("\"", "").trim()
-
-        // 🔥 LOG CRUCIAL DE DEPURACIÓN 🔥
-        Log.d("AuthInterceptor", "Token a enviar: $token")
 
         // 3. Construimos la nueva petición
         val newRequest = if (token.isNotEmpty()) {

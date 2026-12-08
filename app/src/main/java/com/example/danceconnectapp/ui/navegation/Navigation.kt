@@ -99,7 +99,7 @@ fun handleGoogleSignInSuccess(
             }
 
         } catch (e: Exception) {
-            Log.e("AuthFlow", "Fallo de conexión de red", e)
+            Log.e("AuthFlow", "Fallo de conexión de red")
             Toast.makeText(context, "Error de red: ¿Está Flask corriendo en la IP correcta?", Toast.LENGTH_LONG).show()
         }
     }
@@ -163,7 +163,7 @@ fun AppNavigation() {
             val intent = Intent(Intent.ACTION_VIEW, Uri.parse(playlistUri))
             context.startActivity(intent)
         } catch (e: Exception) {
-            Log.e("SpotifyOpen", "Error al intentar abrir Spotify con URI: $playlistUri", e)
+            Log.e("SpotifyOpen", "No se pudo abrir Spotify.")
         }
     }
 
@@ -214,7 +214,7 @@ fun AppNavigation() {
                         )
                     }
                 } catch (e: ApiException) {
-                    Log.e("AuthFlow", "Error en Google Sign-In: ${e.statusCode}", e)
+                    Log.e("AuthFlow", "Error en Google Sign-In: ${e.statusCode}")
                 }
             }
 
@@ -281,8 +281,6 @@ fun AppNavigation() {
                 onToggleFavorite = homeViewModel::toggleFavorite,
                 navController = navController,
                 onPublisherClick = { publisherId ->
-                    Log.d("NavClick", "Mi ID (User.id): ${currentUser?.id}")
-                    Log.d("NavClick", "ID Publicador: $publisherId")
                     if (!isGuest && currentUser?.id == publisherId) {
                         navController.navigate("profile")
                     } else {
@@ -429,7 +427,6 @@ fun AppNavigation() {
                 Toast.makeText(context, "Error: ID de usuario no proporcionado.", Toast.LENGTH_SHORT).show()
                 navController.popBackStack()
             } else {
-                Log.d("NavCheck", "Navegando a PublicProfile con ID: $userId")
                 PublicProfileScreen(
                     userId = userId,
                     apiService = apiService,

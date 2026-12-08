@@ -40,13 +40,12 @@ class PlaylistRepository(
                     Result.success(searchResponse.playlists)
                 } else {
                     // Manejo de errores
-                    val errorMsg = response.errorBody()?.string() ?: "Error desconocido del servidor"
-                    Log.e("PlaylistRepo", "Error en búsqueda: ${response.code()}. Mensaje: $errorMsg")
+                    Log.e("PlaylistRepo", "Error en búsqueda: HTTP ${response.code()}")
                     Result.failure(Exception("Error en la búsqueda de playlists: ${response.code()}"))
                 }
             } catch (e: Exception) {
                 // Manejo de errores de red o deserialización
-                Log.e("PlaylistRepo", "Excepción de red/parseo: ${e.message}")
+                Log.e("PlaylistRepo", "No se pudo obtener la lista de playlists.")
                 Result.failure(e)
             }
         }

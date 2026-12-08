@@ -37,18 +37,17 @@ class ClassRepository(
 
     suspend fun saveClass(newClass: DanceClass): Result<Unit> {
         return try {
-            Log.d("ClassRepo", "Llamando POST classes con title=${newClass.title}, publisherId=${newClass.publisherId}, username=${newClass.publisherUsername}")
             val response = api.saveClass(newClass)
             Log.d("ClassRepo", "Respuesta POST classes: code=${response.code()}, successful=${response.isSuccessful}")
             if (response.isSuccessful) {
                 Result.success(Unit)
             } else {
                 val errBody = response.errorBody()?.string()
-                Log.e("ClassRepo", "Error POST /classes: ${response.code()} - $errBody")
+                Log.e("ClassRepo", "Error POST /classes: HTTP ${response.code()}")
                 Result.failure(Exception("HTTP ${response.code()}: ${errBody ?: "Error al guardar"}"))
             }
         } catch (e: Exception) {
-            Log.e("ClassRepo", "Excepción al guardar clase", e)
+            Log.e("ClassRepo", "Error al guardar la publicación.")
             Result.failure(e)
         }
     }

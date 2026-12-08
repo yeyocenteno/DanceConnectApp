@@ -505,7 +505,7 @@ fun HomeScreen(
                                         try {
                                             context.startActivity(intent)
                                         } catch (e: Exception) {
-                                            Log.e("DRAWER_NAVIGATION", "No se pudo abrir Instagram: $e")
+                                            Log.e("DRAWER_NAVIGATION", "No se pudo abrir Instagram.")
                                         }
                                     }
                                     "Cerrar sesión" -> showLogoutDialog = true

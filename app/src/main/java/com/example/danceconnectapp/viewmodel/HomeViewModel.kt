@@ -52,10 +52,9 @@ class HomeViewModel(
                     val ids = userProfile.favorite_class_ids ?: emptyList()
                     favoriteClassIds.value = ids.toSet() // Actualiza el estado observable
                     updateFavoriteClasses() // Sincroniza la lista de objetos
-                    Log.d("FAV_DEBUG", "Favoritos cargados: ${favoriteClassIds.value.size}")
                 }
                 .onFailure {
-                    Log.e("FAV_DEBUG", "Error cargando favoritos: ${it.message}")
+                    Log.e("FAV_DEBUG", "No se pudieron cargar los favoritos.")
                 }
         }
     }
@@ -217,11 +216,10 @@ class HomeViewModel(
                         updateFavoriteClasses()
                     }
 
-                    Log.d("DELETE_CLASS", "Clase $classId eliminada correctamente.")
                 }
                 .onFailure { e ->
                     error.value = "Error al borrar la clase: ${e.message}"
-                    Log.e("DELETE_CLASS", "Error al borrar clase $classId: ${e.message}")
+                    Log.e("DELETE_CLASS", "No se pudo borrar la clase.")
                 }
             isLoading.value = false
         }

@@ -113,7 +113,7 @@ class ProfileRepository(
             // Un JWT está compuesto por 3 partes: Header.Payload.Signature
             val parts = jwtToken.split(".")
             if (parts.size != 3) {
-                Log.e("JWT_EXTRACT", "Token mal formado: $jwtToken")
+                Log.e("JWT_EXTRACT", "Token mal formado.")
                 return null
             }
 
@@ -140,8 +140,8 @@ class ProfileRepository(
                 null
             }
 
-        } catch (e: Exception) {
-            Log.e("JWT_EXTRACT", "Error al decodificar o parsear el token: ${e.message}")
+        } catch (_: Exception) {
+            Log.e("JWT_EXTRACT", "Error al decodificar el token.")
             null
         }
     }

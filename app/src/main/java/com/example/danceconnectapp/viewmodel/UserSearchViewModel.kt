@@ -73,8 +73,8 @@ class UserSearchViewModel(
                 // 3. LLAMADA AL REPOSITORIO
                 val results = repository.searchUsersByUsername(query)
                 _searchResults.value = results
-            } catch (e: Exception) {
-                Log.e("UserSearchVM", "Error searching users: ${e.message}", e)
+            } catch (_: Exception) {
+                Log.e("UserSearchVM", "No se pudo completar la búsqueda de usuarios.")
                 _error.value = "Fallo al buscar usuarios. Intenta más tarde."
                 _searchResults.value = emptyList()
             } finally {
