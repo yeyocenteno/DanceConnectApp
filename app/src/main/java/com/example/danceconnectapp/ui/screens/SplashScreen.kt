@@ -2,7 +2,6 @@ package com.example.danceconnectapp.ui.screens
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.animation.core.*
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,10 +10,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.unit.dp
-import com.example.danceconnectapp.R // Asegúrate de tener tu logo en el directorio res/drawable
 import kotlinx.coroutines.delay
 import androidx.compose.animation.core.*
 
@@ -60,16 +56,7 @@ fun SplashScreen(
             .background(MaterialTheme.colorScheme.background),
         contentAlignment = Alignment.Center
     ) {
-        //
-        Image(
-            // 🚨 Reemplaza R.drawable.ic_launcher_foreground con la ID real de tu logo.
-            painter = painterResource(id = R.drawable.logo_prueba),
-            colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary),
-            contentDescription = "Logo de DanceConnect",
-            modifier = Modifier
-                .size(200.dp)
-                .scale(animatedScale) // Aplica la escala animada
-        )
+        DanceConnectLogo(size = 200.dp, modifier = Modifier.scale(animatedScale))
     }
 }
 

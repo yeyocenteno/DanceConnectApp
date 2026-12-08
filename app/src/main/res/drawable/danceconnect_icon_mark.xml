@@ -4,5 +4,5 @@
         android:filter="true"
         android:gravity="fill"
         android:src="@drawable/logo_prueba"
-        android:tint="@color/white" />
+        android:tint="@color/black" />
 </inset>

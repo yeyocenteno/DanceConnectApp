@@ -379,6 +379,7 @@ fun ImageSelectionAndCropStep(
                 .withMaxResultSize(1080, 1080)
                 .withOptions(options)
                 .getIntent(context)
+                .setClass(context, InsetCropActivity::class.java)
 
             cropLauncher.launch(uCropIntent)
         }
@@ -1036,46 +1037,21 @@ private fun DetailsFormStep(
                         Spacer(modifier = Modifier.height(8.dp))
                     }
 
-                    // --- SECCIÓN DE UBICACIÓN ---
-                    Text(
-                        "Ubicación y Dirección",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
+                    TextField(
+                        value = locationName,
+                        onValueChange = { if (it.length <= 150) onLocationNameChange(it) },
+                        label = { Text("Nombre del lugar (opcional)") },
+                        leadingIcon = { Icon(Icons.Filled.Place, contentDescription = null) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp),
+                        colors = minimalistColors,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next)
                     )
-
-                    Button(
-                        onClick = { /* TODO: Aquí iría la lógica para abrir el selector de mapa */ },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(56.dp)
-                            .padding(bottom = 8.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.surface,
-                            contentColor = MaterialTheme.colorScheme.onSurface
-                        ),
-                        elevation = ButtonDefaults.buttonElevation(0.dp),
-                        shape = RoundedCornerShape(8.dp),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(Icons.Filled.Place, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = if (locationName.isBlank()) "Elegir ubicación en el mapa" else locationName,
-                                fontWeight = if (locationName.isBlank()) FontWeight.Normal else FontWeight.SemiBold,
-                                color = if (locationName.isBlank()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    }
 
                     TextField(
                         value = address,
-                        onValueChange = onAddressChange,
-                        label = { Text("Dirección Completa") },
+                        onValueChange = { if (it.length <= 255) onAddressChange(it) },
+                        label = { Text("Dirección (opcional)") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
                         colors = minimalistColors,

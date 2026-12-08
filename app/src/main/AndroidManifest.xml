@@ -36,7 +36,8 @@
         </provider>
 
         <activity
-            android:name="com.yalantis.ucrop.UCropActivity"
+            android:name=".ui.screens.InsetCropActivity"
+            android:exported="false"
             android:screenOrientation="portrait"
             android:theme="@style/Theme.DanceConnectApp"/>
 

@@ -28,6 +28,12 @@ class DanceConnectPaletteTest {
     }
 
     @Test
+    fun blackWordmarkHasContrastOnLightSurfaceAndDarkThemePlate() {
+        assertContrast("claro", "logotipo", Color.Black, LightColorScheme.surface)
+        assertContrast("oscuro", "logotipo", Color.Black, DarkColorScheme.inverseSurface)
+    }
+
+    @Test
     fun backgroundsAndAllSurfaceContainersHaveNoHueOrElevationTint() {
         for (colors in listOf(LightColorScheme, DarkColorScheme)) {
             val surfaces = listOf(

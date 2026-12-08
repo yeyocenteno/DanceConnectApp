@@ -10,7 +10,6 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -21,6 +20,8 @@ import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridS
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.icons.Icons
@@ -46,19 +47,21 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -66,7 +69,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
-import com.example.danceconnectapp.R
 import com.example.danceconnectapp.data.ArtDisciplines
 import com.example.danceconnectapp.data.local.UserPrefs
 import com.example.danceconnectapp.data.model.DanceClass
@@ -124,23 +126,23 @@ fun HomeScreen(
 ) {
     var selectedFeedTab by rememberSaveable { mutableIntStateOf(0) }
     var onlyFreeEvents by rememberSaveable { mutableStateOf(false) }
-    val showEvents = selectedFeedTab == 2
+    var showSearch by rememberSaveable { mutableStateOf(false) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    val showEvents = selectedFeedTab == 2 && !showSearch
     val events = homeViewModel.eventFeed
     val eventsLoading = events.isLoading || events.onlyFree != onlyFreeEvents
-
-    if (isLoading && !showEvents) {
-        Box(
-            modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center
-        ) {
-            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
-        }
-        return
-    }
 
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val searchFocus = remember { FocusRequester() }
+
+    fun closeSearch() {
+        keyboardController?.hide()
+        showSearch = false
+        searchQuery = ""
+    }
 
     LaunchedEffect(showEvents, onlyFreeEvents) {
         if (showEvents) homeViewModel.loadEvents(onlyFreeEvents)
@@ -171,7 +173,14 @@ fun HomeScreen(
     var selectedClass by remember { mutableStateOf<DanceClass?>(null) }
     var showBottomSheet by remember { mutableStateOf(false) }
 
+    BackHandler(
+        enabled = showSearch && drawerState.isClosed && !showBottomSheet && !showNotificationsPanel
+    ) {
+        closeSearch()
+    }
+
     val gridState = rememberLazyStaggeredGridState()
+    val searchGridState = rememberLazyStaggeredGridState()
     val eventGridState = key(onlyFreeEvents) { rememberLazyStaggeredGridState() }
     val isTopBarVisible by remember { mutableStateOf(true) }
 
@@ -204,6 +213,7 @@ fun HomeScreen(
 
     fun openClassDetail(danceClass: DanceClass) {
         if (!danceClass.id.isNullOrEmpty()) {
+            if (showSearch) keyboardController?.hide()
             selectedClass = danceClass
             showBottomSheet = true
         } else {
@@ -211,8 +221,11 @@ fun HomeScreen(
         }
     }
 
+    val loadedPublications = classes.toList()
     val displayedClasses = remember(
-        classes,
+        loadedPublications,
+        showSearch,
+        searchQuery,
         selectedFeedTab,
         favoriteDisciplines,
         selectedFilterDiscipline,
@@ -220,10 +233,12 @@ fun HomeScreen(
         selectedDateFilter,
         events,
     ) {
-        if (showEvents) {
+        if (showSearch) {
+            loadedPublications.matchingPublications(searchQuery)
+        } else if (showEvents) {
             events.publications
         } else if (selectedFeedTab == 0) {
-            classes.filter { danceClass ->
+            loadedPublications.filter { danceClass ->
                 val effectiveDiscipline = resolveEffectiveDiscipline(danceClass)
                 val disciplineMatch =
                     selectedFilterDiscipline == "Todos" ||
@@ -242,7 +257,7 @@ fun HomeScreen(
                 emptyList()
             } else {
                 val buckets = favoriteDisciplines.map { fav ->
-                    classes.filter { c ->
+                    loadedPublications.filter { c ->
                         resolveEffectiveDiscipline(c).equals(fav, ignoreCase = true)
                     }.toMutableList()
                 }
@@ -283,15 +298,7 @@ fun HomeScreen(
                 ) {
                     // --- 1. ENCABEZADO Y PERFIL ---
                     Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                        Image(
-                            painter = painterResource(id = R.drawable.logo_prueba),
-                            colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary),
-                            contentDescription = "Logo de DanceConnect",
-                            modifier = Modifier
-                                .height(80.dp)
-                                .padding(bottom = 4.dp),
-                            contentScale = ContentScale.Fit
-                        )
+                        DanceConnectLogo(size = 80.dp)
                         Spacer(modifier = Modifier.height(3.dp))
                     }
 
@@ -327,18 +334,20 @@ fun HomeScreen(
                     // --- 2. FILTROS ---
                     Text(
                         "FILTRAR CLASES",
+                        style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(start = 16.dp, bottom = 4.dp)
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier
+                            .padding(start = 16.dp, top = 8.dp, bottom = 20.dp)
+                            .semantics { heading() }
                     )
 
                     // a) DISCIPLINA
                     Text(
-                        "Disciplina:",
+                        "Disciplina",
+                        style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
-                        fontSize = 16.sp,
-                        modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 4.dp)
+                        modifier = Modifier.padding(start = 16.dp, bottom = 8.dp).semantics { heading() }
                     )
 
                     FlowRow(
@@ -351,6 +360,7 @@ fun HomeScreen(
                                 selected = selectedFilterDiscipline == disciplineName,
                                 onClick = {
                                     selectedFilterDiscipline = disciplineName
+                                    if (showSearch) closeSearch()
                                     selectedFeedTab = 0
                                 },
                                 label = { Text(disciplineName) },
@@ -378,10 +388,11 @@ fun HomeScreen(
 
                     // b) DIFICULTAD
                     Text(
-                        "Dificultad:",
+                        "Dificultad",
+                        style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
-                        fontSize = 16.sp,
-                        modifier = Modifier.padding(start = 16.dp, top = 4.dp, bottom = 4.dp)
+                        modifier = Modifier.padding(start = 16.dp, top = 4.dp, bottom = 8.dp)
+                            .semantics { heading() }
                     )
                     FlowRow(
                         modifier = Modifier.padding(horizontal = 12.dp),
@@ -417,10 +428,11 @@ fun HomeScreen(
 
                     // c) FECHA
                     Text(
-                        "Fecha:",
+                        "Fecha",
+                        style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
-                        fontSize = 16.sp,
                         modifier = Modifier.padding(start = 16.dp, top = 4.dp, bottom = 8.dp)
+                            .semantics { heading() }
                     )
                     Row(
                         modifier = Modifier.padding(horizontal = 16.dp),
@@ -462,13 +474,13 @@ fun HomeScreen(
 
                     // --- 3. OPCIONES ADICIONALES ---
                     val moreOptions = if (isGuest) {
-                        listOf("Configuración", "Busqueda", "Conócenos", "Iniciar sesión")
+                        listOf("Configuración", "Buscar usuarios", "Conócenos", "Iniciar sesión")
                     } else {
-                        listOf("Configuración", "Busqueda", "Conócenos", "Cerrar sesión")
+                        listOf("Configuración", "Buscar usuarios", "Conócenos", "Cerrar sesión")
                     }
                     val optionIcons = mapOf(
                         "Configuración" to Icons.Filled.Settings,
-                        "Busqueda" to Icons.Filled.Search,
+                        "Buscar usuarios" to Icons.Filled.Search,
                         "Conócenos" to Icons.Filled.Info,
                         "Cerrar sesión" to Icons.Filled.ExitToApp,
                         "Iniciar sesión" to Icons.Filled.AccountCircle,
@@ -494,7 +506,7 @@ fun HomeScreen(
                             onClick = {
                                 scope.launch { drawerState.close() }
                                 when (option) {
-                                    "Busqueda" -> {
+                                    "Buscar usuarios" -> {
                                         if (isGuest) {
                                             guestPromptFeature = "buscar usuarios"
                                         } else {
@@ -533,7 +545,9 @@ fun HomeScreen(
             ) {
                 Scaffold(
                     containerColor = MaterialTheme.colorScheme.background,
-                    modifier = Modifier.nestedScroll(nestedScrollConnection),
+                    modifier = Modifier
+                        .nestedScroll(nestedScrollConnection)
+                        .then(if (showSearch) Modifier.imePadding() else Modifier),
                     topBar = {
                         AnimatedVisibility(
                             visible = isTopBarVisible,
@@ -543,15 +557,7 @@ fun HomeScreen(
                             TopAppBar(
                                 modifier = Modifier.height(96.dp),
                                 title = {
-                                    Image(
-                                        painter = painterResource(id = R.drawable.logo_prueba),
-                                        colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary),
-                                        contentDescription = "Logo de DanceConnect",
-                                        modifier = Modifier
-                                            .height(85.dp)
-                                            .padding(vertical = 4.dp),
-                                        contentScale = ContentScale.Fit
-                                    )
+                                    DanceConnectLogo(size = 77.dp)
                                 },
                                 navigationIcon = {
                                     IconButton(
@@ -565,6 +571,11 @@ fun HomeScreen(
                                     }
                                 },
                                 actions = {
+                                    TextButton(onClick = onPlaylistClick) {
+                                        Icon(Icons.Outlined.LibraryMusic, contentDescription = null)
+                                        Spacer(Modifier.width(6.dp))
+                                        Text("Música")
+                                    }
                                     IconButton(
                                         onClick = {
                                             if (isGuest) {
@@ -596,64 +607,45 @@ fun HomeScreen(
                         }
                     },
                     bottomBar = {
-                        BottomAppBar(
-                            modifier = Modifier
-                                .height(75.dp)
-                                .shadow(elevation = 10.dp),
-                            contentPadding = PaddingValues(0.dp),
-                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                            tonalElevation = 0.dp,
-                            content = {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceAround,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    IconButton(onClick = onPlaylistClick) {
-                                        Icon(
-                                            imageVector = Icons.Outlined.LibraryMusic,
-                                            contentDescription = "Playlists",
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(28.dp)
-                                        )
+                        NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+                            NavigationBarItem(
+                                selected = showSearch,
+                                onClick = {
+                                    if (showSearch) {
+                                        searchFocus.requestFocus()
+                                        keyboardController?.show()
+                                    } else {
+                                        showSearch = true
                                     }
-
-                                    IconButton(
-                                        onClick = {
-                                            if (isGuest) {
-                                                guestPromptFeature = "crear publicaciones"
-                                            } else {
-                                                onAddClassClick()
-                                            }
-                                        }
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Outlined.Add,
-                                            contentDescription = "Subir clase",
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(32.dp)
-                                        )
+                                },
+                                icon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                                label = { Text("Búsqueda") }
+                            )
+                            NavigationBarItem(
+                                selected = false,
+                                onClick = {
+                                    if (isGuest) {
+                                        guestPromptFeature = "crear publicaciones"
+                                    } else {
+                                        onAddClassClick()
                                     }
-
-                                    IconButton(
-                                        onClick = {
-                                            if (isGuest) {
-                                                guestPromptFeature = "tu perfil"
-                                            } else {
-                                                onProfileClick()
-                                            }
-                                        }
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Outlined.Person,
-                                            contentDescription = "Perfil",
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(28.dp)
-                                        )
+                                },
+                                icon = { Icon(Icons.Outlined.Add, contentDescription = null) },
+                                label = { Text("Crear") }
+                            )
+                            NavigationBarItem(
+                                selected = false,
+                                onClick = {
+                                    if (isGuest) {
+                                        guestPromptFeature = "tu perfil"
+                                    } else {
+                                        onProfileClick()
                                     }
-                                }
-                            }
-                        )
+                                },
+                                icon = { Icon(Icons.Outlined.Person, contentDescription = null) },
+                                label = { Text("Perfil") }
+                            )
+                        }
                     }
                 ) { padding ->
                     Column(
@@ -676,7 +668,7 @@ fun HomeScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 listOf("Explorar", "Para ti", "Eventos").forEachIndexed { index, tabTitle ->
-                                    val isSelected = selectedFeedTab == index
+                                    val isSelected = !showSearch && selectedFeedTab == index
                                     Column(
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                         modifier = Modifier
@@ -684,6 +676,7 @@ fun HomeScreen(
                                                 if (isGuest && index == 1) {
                                                     guestPromptFeature = "tu feed personalizado \"Para ti\""
                                                 } else {
+                                                    if (showSearch) closeSearch()
                                                     selectedFeedTab = index
                                                 }
                                             }
@@ -706,7 +699,7 @@ fun HomeScreen(
                                     }
                                 }
 
-                                if (selectedFeedTab == 1 && favoriteDisciplines.isNotEmpty()) {
+                                if (!showSearch && selectedFeedTab == 1 && favoriteDisciplines.isNotEmpty()) {
                                     Text(
                                         text = favoriteDisciplines.joinToString(" · "),
                                         modifier = Modifier.weight(1f),
@@ -718,6 +711,35 @@ fun HomeScreen(
                             }
                         }
 
+                        if (showSearch) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(start = 12.dp, top = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                OutlinedTextField(
+                                    value = searchQuery,
+                                    onValueChange = { searchQuery = it },
+                                    label = { Text("Buscar clases y eventos") },
+                                    singleLine = true,
+                                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                                    keyboardActions = KeyboardActions(onSearch = { keyboardController?.hide() }),
+                                    trailingIcon = if (searchQuery.isNotEmpty()) {
+                                        {
+                                            IconButton(onClick = { searchQuery = "" }) {
+                                                Icon(Icons.Filled.Clear, contentDescription = "Limpiar búsqueda")
+                                            }
+                                        }
+                                    } else null,
+                                    modifier = Modifier.weight(1f).focusRequester(searchFocus)
+                                )
+                                IconButton(onClick = { closeSearch() }) {
+                                    Icon(Icons.Filled.Close, contentDescription = "Cerrar búsqueda")
+                                }
+                            }
+                            LaunchedEffect(Unit) { searchFocus.requestFocus() }
+                            LaunchedEffect(searchQuery) { searchGridState.scrollToItem(0) }
+                        }
+
                         if (showEvents) {
                             FilterChip(
                                 selected = onlyFreeEvents,
@@ -727,7 +749,7 @@ fun HomeScreen(
                             )
                         }
 
-                        if (showEvents && eventsLoading) {
+                        if ((showEvents && eventsLoading) || (!showEvents && isLoading && classes.isEmpty())) {
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                 CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                             }
@@ -742,7 +764,7 @@ fun HomeScreen(
                                     Text("Reintentar")
                                 }
                             }
-                        } else if (selectedFeedTab == 1 && favoriteDisciplines.isEmpty()) {
+                        } else if (!showSearch && selectedFeedTab == 1 && favoriteDisciplines.isEmpty()) {
                             Column(
                                 modifier = Modifier
                                     .fillMaxSize()
@@ -787,6 +809,8 @@ fun HomeScreen(
                             ) {
                                 Text(
                                     text = when {
+                                        showSearch && searchQuery.isNotBlank() -> "No se encontraron clases ni eventos."
+                                        showSearch -> "Aún no hay publicaciones disponibles."
                                         showEvents && onlyFreeEvents -> "No hay eventos gratuitos."
                                         showEvents -> "No hay eventos publicados."
                                         selectedFeedTab == 1 -> "Aún no hay publicaciones para tus disciplinas elegidas."
@@ -799,7 +823,11 @@ fun HomeScreen(
                             }
                         } else {
                             LazyVerticalStaggeredGrid(
-                                state = if (showEvents) eventGridState else gridState,
+                                state = when {
+                                    showSearch -> searchGridState
+                                    showEvents -> eventGridState
+                                    else -> gridState
+                                },
                                 columns = StaggeredGridCells.Fixed(2),
                                 modifier = Modifier.fillMaxSize(),
                                 contentPadding = PaddingValues(12.dp),
@@ -825,7 +853,7 @@ fun HomeScreen(
                                             colors = CardDefaults.cardColors(
                                                 containerColor = MaterialTheme.colorScheme.surface
                                             ),
-                                            border = if (selectedFeedTab == 1) {
+                                            border = if (!showSearch && selectedFeedTab == 1) {
                                                 BorderStroke(0.6.dp, disciplineColor.copy(alpha = 0.14f))
                                             } else {
                                                 null
@@ -990,7 +1018,7 @@ fun HomeScreen(
                     }
                 }
 
-                if (!showEvents) {
+                if (!showEvents && classes.isNotEmpty()) {
                     PullRefreshIndicator(
                         refreshing = isLoading,
                         state = pullRefreshState,
