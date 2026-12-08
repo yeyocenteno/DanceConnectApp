@@ -44,6 +44,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.navigation.NavController
 import coil.compose.rememberAsyncImagePainter
 import com.example.danceconnectapp.R
@@ -55,10 +57,22 @@ import com.example.danceconnectapp.ui.theme.ElegantBrown
 import com.example.danceconnectapp.ui.theme.SecondaryTextColor
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeParseException
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 
 internal fun DanceClass.scheduledDateForDetail(): String? =
     date?.takeIf { it.isNotBlank() && !eventDate.isNullOrBlank() }
+
+internal fun getDaysRemaining(dateString: String?, today: LocalDate = LocalDate.now()): Long? {
+    if (dateString == null) return null
+    return try {
+        val classDate = LocalDate.parse(dateString, DateTimeFormatter.ISO_LOCAL_DATE)
+        ChronoUnit.DAYS.between(today, classDate).takeIf { it >= 0 }
+    } catch (_: DateTimeParseException) {
+        null
+    }
+}
 
 private fun formatReadableDate(isoDate: String): String {
     return try {
@@ -89,7 +103,7 @@ fun ClassDetailContent(
     val context = LocalContext.current
     val currentUserId by viewModel.currentUserId.collectAsState()
     val scheduledDate = danceClass.scheduledDateForDetail()
-    val daysRemaining = scheduledDate?.let(::getDaysRemaining)
+    val daysRemaining: Long? = getDaysRemaining(scheduledDate)
     val dateText = scheduledDate?.let(::formatReadableDate)
         ?: danceClass.publishDate?.takeIf { it.isNotBlank() }?.let {
             "Publicado el ${formatReadableDate(it)}"
@@ -508,6 +522,46 @@ fun ClassDetailContent(
             imageUrl = danceClass.imageUrl ?: "",
             onDismiss = { showFullScreenImage = false }
         )
+    }
+}
+
+@Composable
+private fun FullScreenImageDialog(
+    imageUrl: String,
+    onDismiss: () -> Unit
+) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false
+        )
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .clickable { onDismiss() },
+            contentAlignment = Alignment.Center
+        ) {
+            Image(
+                painter = rememberAsyncImagePainter(imageUrl),
+                contentDescription = "Imagen de la clase a pantalla completa",
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(8.dp))
+            )
+
+            IconButton(
+                onClick = onDismiss,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(16.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.3f))
+            ) {
+                Icon(Icons.Filled.Close, contentDescription = "Cerrar", tint = Color.Black)
+            }
+        }
     }
 }
 

@@ -5,6 +5,7 @@ import com.example.danceconnectapp.data.remote.toClassPostBody
 import com.example.danceconnectapp.data.remote.toPublicationResult
 import com.example.danceconnectapp.ui.screens.ClassPublicationForm
 import com.example.danceconnectapp.ui.screens.PublicationType
+import com.example.danceconnectapp.ui.screens.getDaysRemaining
 import com.example.danceconnectapp.ui.screens.scheduledDateForDetail
 import com.google.gson.Gson
 import com.google.gson.JsonObject
@@ -98,6 +99,19 @@ class ClassPublicationTest {
             legacy.copy(date = "2026-12-16", eventDate = "2026-12-17T05:30:00+00:00")
                 .scheduledDateForDetail(),
         )
+    }
+
+    @Test
+    fun detailCountdownOnlyUsesAValidScheduledDate() {
+        val today = LocalDate.of(2026, 12, 16)
+        val legacy = DanceClass(date = "2026-12-16", publishDate = "2026-12-16")
+        val scheduled = legacy.copy(eventDate = "2026-12-16T18:00:00+00:00")
+
+        assertNull(getDaysRemaining(legacy.scheduledDateForDetail(), today))
+        assertEquals(0L, getDaysRemaining(scheduled.scheduledDateForDetail(), today))
+        assertEquals(1L, getDaysRemaining(scheduled.scheduledDateForDetail(), today.minusDays(1)))
+        assertNull(getDaysRemaining(scheduled.scheduledDateForDetail(), today.plusDays(1)))
+        assertNull(getDaysRemaining("fecha inválida", today))
     }
 
     @Test

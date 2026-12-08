@@ -60,7 +60,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import coil.compose.rememberAsyncImagePainter
@@ -77,21 +76,7 @@ import com.example.danceconnectapp.ui.theme.ElegantBrown
 import com.example.danceconnectapp.ui.theme.WhiteCard
 import com.example.danceconnectapp.viewmodel.HomeViewModel
 import kotlinx.coroutines.launch
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.time.temporal.ChronoUnit
 import java.util.Calendar
-
-fun getDaysRemaining(dateString: String): Long? {
-    return try {
-        val classDate = LocalDate.parse(dateString, DateTimeFormatter.ISO_LOCAL_DATE)
-        val today = LocalDate.now()
-        val days = ChronoUnit.DAYS.between(today, classDate)
-        if (days >= 0) days else null
-    } catch (_: Exception) {
-        null
-    }
-}
 
 private fun resolveEffectiveDiscipline(danceClass: DanceClass): String {
     return danceClass.discipline?.takeIf { it.isNotBlank() }
@@ -1100,46 +1085,6 @@ fun MinimalLogoutConfirmationDialog(
             }
         }
     )
-}
-
-@Composable
-fun FullScreenImageDialog(
-    imageUrl: String,
-    onDismiss: () -> Unit
-) {
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = androidx.compose.ui.window.DialogProperties(
-            usePlatformDefaultWidth = false
-        )
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .clickable { onDismiss() },
-            contentAlignment = Alignment.Center
-        ) {
-            Image(
-                painter = rememberAsyncImagePainter(imageUrl),
-                contentDescription = "Imagen de la clase a pantalla completa",
-                contentScale = ContentScale.Fit,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(8.dp))
-            )
-
-            IconButton(
-                onClick = onDismiss,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(16.dp)
-                    .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.3f))
-            ) {
-                Icon(Icons.Filled.Close, contentDescription = "Cerrar", tint = Color.Black)
-            }
-        }
-    }
 }
 
 @Composable
