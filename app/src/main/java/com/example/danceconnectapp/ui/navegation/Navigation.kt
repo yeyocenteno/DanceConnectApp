@@ -1,8 +1,6 @@
 package com.example.danceconnectapp.ui.navegation
 
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import android.util.Log
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -45,6 +43,8 @@ import com.example.danceconnectapp.ui.screens.HomeScreen
 import com.example.danceconnectapp.ui.screens.InitialSetupScreen
 import com.example.danceconnectapp.ui.screens.LoginScreen
 import com.example.danceconnectapp.ui.screens.PlaylistScreen
+import com.example.danceconnectapp.ui.screens.openSpotifyLink
+import com.example.danceconnectapp.ui.screens.recommendedPlaylists
 import com.example.danceconnectapp.ui.screens.ProfileScreen
 import com.example.danceconnectapp.ui.screens.PublicProfileScreen
 import com.example.danceconnectapp.ui.screens.SplashScreen
@@ -158,15 +158,6 @@ fun AppNavigation() {
 
     // Estado de modo invitado
     val isGuest by prefs.isGuestFlow.collectAsState(initial = false)
-
-    val launchSpotify: (String) -> Unit = { playlistUri ->
-        try {
-            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(playlistUri))
-            context.startActivity(intent)
-        } catch (e: Exception) {
-            Log.e("SpotifyOpen", "No se pudo abrir Spotify.")
-        }
-    }
 
     NavHost(navController = navController, startDestination = "splash") {
 
@@ -315,14 +306,21 @@ fun AppNavigation() {
             val isLoading = playlistViewModel.loading
             val error = playlistViewModel.error
 
+            val loadedPublications = homeViewModel.classes.toList()
+            val loadedEvents = homeViewModel.eventFeed.publications
+            val recommendations = remember(loadedPublications, loadedEvents) {
+                (loadedPublications + loadedEvents).recommendedPlaylists()
+            }
+
             PlaylistScreen(
+                recommendations = recommendations,
                 playlists = playlists,
                 currentQuery = query,
                 isLoading = isLoading,
                 error = error,
                 onQueryChanged = playlistViewModel::onQueryChanged,
                 onBackClick = { navController.popBackStack() },
-                onPlaylistClicked = launchSpotify
+                onPlaylistClicked = { context.openSpotifyLink(it) }
             )
         }
 

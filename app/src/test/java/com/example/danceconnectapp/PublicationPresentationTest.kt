@@ -1,6 +1,7 @@
 package com.example.danceconnectapp
 
 import com.example.danceconnectapp.data.model.DanceClass
+import com.example.danceconnectapp.ui.screens.cardDateLabel
 import com.example.danceconnectapp.ui.screens.locationLabel
 import com.example.danceconnectapp.ui.screens.playlistLink
 import com.example.danceconnectapp.ui.screens.priceLabel
@@ -13,6 +14,32 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PublicationPresentationTest {
+    @Test
+    fun classAndEventUseTheSameCompactDateInMexicoCity() {
+        for (type in listOf("class", "event")) {
+            val publication = DanceClass(
+                postType = type, eventDate = "2027-02-25T03:30:00+00:00", publishDate = "2027-02-24",
+            )
+            assertEquals("24 feb 2027", publication.cardDateLabel())
+            assertEquals("24 feb 2027", publication.copy(date = "2027-02-24").cardDateLabel())
+        }
+    }
+
+    @Test
+    fun cardAcceptsAnExplicitLegacyDateWhenItDiffersFromThePublicationDay() {
+        assertEquals("24 feb 2027", DanceClass(date = "2027-02-24", publishDate = "2027-02-20").cardDateLabel())
+        assertEquals("24 feb 2027", DanceClass(date = "2027-02-24").cardDateLabel())
+    }
+
+    @Test
+    fun unscheduledAndInvalidDatesDoNotAppearOnCards() {
+        val publication = DanceClass(publishDate = "2027-02-24")
+        assertNull(publication.cardDateLabel())
+        assertNull(publication.copy(date = "2027-02-24").cardDateLabel())
+        assertNull(publication.copy(date = "2027-02-23").cardDateLabel())
+        assertNull(publication.copy(date = "2027-02-30", eventDate = "no válida").cardDateLabel())
+    }
+
     @Test
     fun classAndEventShowFreePaidOrNoPrice() {
         for (type in listOf("class", "event")) {

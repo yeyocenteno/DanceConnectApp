@@ -1,8 +1,5 @@
 package com.example.danceconnectapp.ui.screens
 
-import android.content.ActivityNotFoundException
-import android.content.Intent
-import android.net.Uri
 import android.util.Log
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
@@ -469,17 +466,7 @@ fun ClassDetailContent(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Button(
-                    onClick = {
-                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(playlist).normalizeScheme())
-                            .addCategory(Intent.CATEGORY_BROWSABLE)
-                        try {
-                            context.startActivity(intent)
-                        } catch (_: ActivityNotFoundException) {
-                            Toast.makeText(context, "No hay una aplicación para abrir la playlist.", Toast.LENGTH_SHORT).show()
-                        } catch (_: SecurityException) {
-                            Toast.makeText(context, "No se pudo abrir la playlist.", Toast.LENGTH_SHORT).show()
-                        }
-                    },
+                    onClick = { context.openSpotifyLink(playlist) },
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1DB954)),
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
                     shape = RoundedCornerShape(10.dp),

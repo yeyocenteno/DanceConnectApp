@@ -40,7 +40,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -660,7 +659,7 @@ private fun DetailsFormStep(
     val dateFormatter = remember { DateTimeFormatter.ofPattern("EEEE, dd MMM yyyy", Locale.forLanguageTag("es-MX")) }
     val dateText = selectedDate?.format(dateFormatter)
         ?: if (isEvent) "Seleccionar fecha del evento" else "Seleccionar fecha de la clase"
-    val uriHandler = LocalUriHandler.current
+    val context = LocalContext.current
     var showAdvancedOptions by remember { mutableStateOf(false) }
     var showSpotifyInfoDialog by remember { mutableStateOf(false) }
 
@@ -1138,7 +1137,7 @@ private fun DetailsFormStep(
                         Spacer(modifier = Modifier.width(8.dp))
                         IconButton(
                             onClick = {
-                                uriHandler.openUri("https://open.spotify.com/playlist")
+                                context.openSpotifyLink("https://open.spotify.com/")
                             },
                             modifier = Modifier
                                 .size(56.dp)

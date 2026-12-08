@@ -4,7 +4,40 @@ import com.example.danceconnectapp.data.model.DanceClass
 import java.net.URI
 import java.net.URISyntaxException
 import java.text.NumberFormat
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.OffsetDateTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeParseException
 import java.util.Locale
+
+private val mexicoCity = ZoneId.of("America/Mexico_City")
+private val cardDateFormat = DateTimeFormatter.ofPattern("d MMM uuuu", Locale.forLanguageTag("es-MX"))
+
+internal fun DanceClass.cardDateLabel(): String? {
+    val displayedDay = date.asCalendarDay()
+    val eventDay = eventDate?.trim()?.asScheduledDay()
+    if (eventDay != null) return (displayedDay ?: eventDay).format(cardDateFormat)
+
+    val publicationDay = publishDate.asCalendarDay()
+    // publishDate is UTC, while the legacy date can hold the same or previous day in Mexico City.
+    return displayedDay?.takeUnless { day ->
+        publicationDay != null && publicationDay.toEpochDay() - day.toEpochDay() in 0L..1L
+    }
+        ?.format(cardDateFormat)
+}
+
+private fun String?.asCalendarDay(): LocalDate? = try {
+    this?.trim()?.let(LocalDate::parse)
+} catch (_: DateTimeParseException) {
+    null
+}
+
+private fun String.asScheduledDay(): LocalDate? =
+    runCatching { OffsetDateTime.parse(this).atZoneSameInstant(mexicoCity).toLocalDate() }.getOrNull()
+        ?: runCatching { LocalDateTime.parse(this).toLocalDate() }.getOrNull()
+        ?: asCalendarDay()
 
 internal fun DanceClass.priceLabel(): String? {
     if (isComplimentary) return "Gratis"
@@ -32,9 +65,11 @@ internal fun DanceClass.scheduleLabel(): String? {
     }
 }
 
-internal fun DanceClass.playlistLink(): String? = webUri(spotifyPlaylistUrl)?.takeIf {
+internal fun DanceClass.playlistLink(): String? = safeSpotifyUrl(spotifyPlaylistUrl)
+
+internal fun safeSpotifyUrl(value: String?): String? = webUri(value)?.takeIf {
     it.scheme.equals("https", ignoreCase = true) &&
-        it.host.equals("open.spotify.com", ignoreCase = true) && it.port in listOf(-1, 443)
+        it.host.equals("open.spotify.com", ignoreCase = true) && (it.port == -1 || it.port == 443)
 }?.toASCIIString()
 
 internal fun remotePublicationImageUrl(value: String?): String? = webUri(value)?.toASCIIString()

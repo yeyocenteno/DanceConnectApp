@@ -892,16 +892,17 @@ fun HomeScreen(
 
                                                     Spacer(modifier = Modifier.height(4.dp))
 
+                                                    danceClass.cardDateLabel()?.let { day ->
+                                                        Text(
+                                                            text = day,
+                                                            color = Color.DarkGray,
+                                                            fontSize = 12.sp,
+                                                            maxLines = 1,
+                                                            overflow = TextOverflow.Ellipsis,
+                                                        )
+                                                    }
+
                                                     if (danceClass.isEvent) {
-                                                        danceClass.scheduledDateForDetail()?.let { day ->
-                                                            Text(
-                                                                text = formatReadableDate(day),
-                                                                color = Color.DarkGray,
-                                                                fontSize = 12.sp,
-                                                                maxLines = 2,
-                                                                overflow = TextOverflow.Ellipsis,
-                                                            )
-                                                        }
                                                         danceClass.priceLabel()?.let { price ->
                                                             Text(price, color = ElegantBrown, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                                         }
@@ -921,7 +922,9 @@ fun HomeScreen(
                                                                 text = formattedSchedule,
                                                                 color = ElegantBrown,
                                                                 fontWeight = FontWeight.Medium,
-                                                                fontSize = 12.sp
+                                                                fontSize = 12.sp,
+                                                                maxLines = 1,
+                                                                overflow = TextOverflow.Ellipsis,
                                                             )
                                                         }
                                                     }
