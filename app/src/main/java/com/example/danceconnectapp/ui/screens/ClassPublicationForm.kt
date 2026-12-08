@@ -53,9 +53,7 @@ internal data class ClassPublicationForm(
             !isTimeRangeValid || !isPriceValid
         ) return null
 
-        val eventDate = if (type == PublicationType.EVENT) {
-            selectedDate.atTime(start ?: LocalTime.MIDNIGHT).format(eventDateFormat)
-        } else null
+        val eventDate = selectedDate.atTime(start ?: LocalTime.MIDNIGHT).format(eventDateFormat)
 
         return DanceClass(
             id = "",

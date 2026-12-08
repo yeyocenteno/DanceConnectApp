@@ -5,6 +5,7 @@ import com.example.danceconnectapp.data.remote.toClassPostBody
 import com.example.danceconnectapp.data.remote.toPublicationResult
 import com.example.danceconnectapp.ui.screens.ClassPublicationForm
 import com.example.danceconnectapp.ui.screens.PublicationType
+import com.example.danceconnectapp.ui.screens.scheduledDateForDetail
 import com.google.gson.Gson
 import com.google.gson.JsonObject
 import okhttp3.MediaType.Companion.toMediaType
@@ -75,6 +76,31 @@ class ClassPublicationTest {
     }
 
     @Test
+    fun classSendsTheSelectedDateWithTheStartTimeOrMidnight() {
+        val classForm = form.copy(date = LocalDate.of(2026, 12, 16))
+        val withTime = requireNotNull(classForm.copy(startTime = "18:00").toDanceClass()).asJson()
+        val withoutTime = requireNotNull(classForm.toDanceClass()).asJson()
+
+        assertEquals("class", withTime.get("postType").asString)
+        assertEquals("2026-12-16", withTime.get("date").asString)
+        assertEquals("2026-12-16T18:00", withTime.get("eventDate").asString)
+        assertEquals("2026-12-16T00:00", withoutTime.get("eventDate").asString)
+    }
+
+    @Test
+    fun detailUsesAScheduledDayOnlyWhenEventDateExists() {
+        val legacy = DanceClass(date = "2026-12-08", publishDate = "2026-12-08")
+
+        assertNull(legacy.scheduledDateForDetail())
+        assertNull(legacy.copy(eventDate = "").scheduledDateForDetail())
+        assertEquals(
+            "2026-12-16",
+            legacy.copy(date = "2026-12-16", eventDate = "2026-12-17T05:30:00+00:00")
+                .scheduledDateForDetail(),
+        )
+    }
+
+    @Test
     fun clientRejectsAnInvertedScheduleAndAcceptsEqualTimes() {
         assertNull(form.copy(startTime = "18:00", endTime = "17:59").toDanceClass())
         val equalTimes = requireNotNull(form.copy(startTime = "18:00", endTime = "18:00").toDanceClass())
@@ -107,7 +133,7 @@ class ClassPublicationTest {
                 "capacity":30, "price":null, "currency":"MXN", "discipline":"Danza",
                 "subdiscipline":"Bachata", "startTime":"18:00", "endTime":"19:00",
                 "currentAttendees":0, "isAvailable":true, "totalFavorites":0,
-                "postType":"class", "isFree":false
+                "postType":"class", "isFree":false, "eventDate":"2030-07-15T18:00"
             }""", JsonObject::class.java
         )
         assertEquals(expected, publication.asJson())

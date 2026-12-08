@@ -57,8 +57,10 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private fun formatReadableDate(isoDate: String?): String {
-    if (isoDate.isNullOrBlank()) return "Fecha por confirmar"
+internal fun DanceClass.scheduledDateForDetail(): String? =
+    date?.takeIf { it.isNotBlank() && !eventDate.isNullOrBlank() }
+
+private fun formatReadableDate(isoDate: String): String {
     return try {
         val parsed = LocalDate.parse(isoDate, DateTimeFormatter.ISO_LOCAL_DATE)
         val formatter = DateTimeFormatter.ofPattern("EEEE, dd MMM yyyy", Locale("es", "ES"))
@@ -86,7 +88,12 @@ fun ClassDetailContent(
 ) {
     val context = LocalContext.current
     val currentUserId by viewModel.currentUserId.collectAsState()
-    val daysRemaining = getDaysRemaining(danceClass.date ?: "")
+    val scheduledDate = danceClass.scheduledDateForDetail()
+    val daysRemaining = scheduledDate?.let(::getDaysRemaining)
+    val dateText = scheduledDate?.let(::formatReadableDate)
+        ?: danceClass.publishDate?.takeIf { it.isNotBlank() }?.let {
+            "Publicado el ${formatReadableDate(it)}"
+        }
     val isCurrentUserPublisher = currentUserId == danceClass.publisherId
 
     val showSoonMessage: () -> Unit = {
@@ -286,92 +293,100 @@ fun ClassDetailContent(
             Spacer(modifier = Modifier.height(14.dp))
 
             // --- 3. TARJETA DESTACADA: CUÁNDO ES, HORA Y DÍAS RESTANTES ---
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = ElegantBrown.copy(alpha = 0.08f)),
-                border = BorderStroke(1.dp, ElegantBrown.copy(alpha = 0.25f)),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Icon(
-                                Icons.Filled.CalendarToday,
-                                contentDescription = "Fecha",
-                                tint = ElegantBrown,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Column {
-                                Text(
-                                    text = "Fecha del evento",
-                                    fontSize = 11.sp,
-                                    color = Color.DarkGray
-                                )
-                                Text(
-                                    text = formatReadableDate(danceClass.date),
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 15.sp,
-                                    color = Color.Black
-                                )
-                            }
-                        }
-
-                        if (daysBadgeText != null) {
-                            Surface(
-                                color = ElegantBrown,
-                                shape = RoundedCornerShape(20.dp)
+            if (dateText != null || scheduleText != null) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = ElegantBrown.copy(alpha = 0.08f)),
+                    border = BorderStroke(1.dp, ElegantBrown.copy(alpha = 0.25f)),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Column(modifier = Modifier.padding(14.dp)) {
+                        if (dateText != null) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text(
-                                    text = daysBadgeText,
-                                    color = Color.White,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 12.sp,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Icon(
+                                        Icons.Filled.CalendarToday,
+                                        contentDescription = "Fecha",
+                                        tint = ElegantBrown,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                    Column {
+                                        if (scheduledDate != null) {
+                                            Text(
+                                                text = if (danceClass.postType == "event") "Fecha del evento" else "Fecha de la clase",
+                                                fontSize = 11.sp,
+                                                color = Color.DarkGray
+                                            )
+                                        }
+                                        Text(
+                                            text = dateText,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 15.sp,
+                                            color = Color.Black
+                                        )
+                                    }
+                                }
+
+                                if (daysBadgeText != null) {
+                                    Surface(
+                                        color = ElegantBrown,
+                                        shape = RoundedCornerShape(20.dp)
+                                    ) {
+                                        Text(
+                                            text = daysBadgeText,
+                                            color = Color.White,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 12.sp,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                        )
+                                    }
+                                }
                             }
                         }
-                    }
 
-                    // Fila de horario (solo si el usuario puso hora de inicio / fin)
-                    if (scheduleText != null) {
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Divider(color = ElegantBrown.copy(alpha = 0.15f))
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                Icons.Filled.Schedule,
-                                contentDescription = "Horario",
-                                tint = ElegantBrown,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Column {
-                                Text(
-                                    text = "Horario",
-                                    fontSize = 11.sp,
-                                    color = Color.DarkGray
+                        // Fila de horario (solo si el usuario puso hora de inicio / fin)
+                        if (scheduleText != null) {
+                            if (dateText != null) {
+                                Spacer(modifier = Modifier.height(10.dp))
+                                Divider(color = ElegantBrown.copy(alpha = 0.15f))
+                                Spacer(modifier = Modifier.height(10.dp))
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    Icons.Filled.Schedule,
+                                    contentDescription = "Horario",
+                                    tint = ElegantBrown,
+                                    modifier = Modifier.size(20.dp)
                                 )
-                                Text(
-                                    text = scheduleText,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 14.sp,
-                                    color = Color.Black
-                                )
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Column {
+                                    Text(
+                                        text = "Horario",
+                                        fontSize = 11.sp,
+                                        color = Color.DarkGray
+                                    )
+                                    Text(
+                                        text = scheduleText,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 14.sp,
+                                        color = Color.Black
+                                    )
+                                }
                             }
                         }
                     }
                 }
-            }
 
-            Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(16.dp))
+            }
 
             // --- 4. FICHA DE DETALLES CLAVE (DISCIPLINA, NIVEL, INSTRUCTOR, UBICACIÓN) ---
             Card(
