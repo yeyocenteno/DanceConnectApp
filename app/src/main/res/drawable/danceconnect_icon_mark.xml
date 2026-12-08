@@ -1,8 +1,7 @@
 <inset xmlns:android="http://schemas.android.com/apk/res/android"
-    android:inset="10dp">
+    android:inset="7dp">
     <bitmap
         android:filter="true"
         android:gravity="fill"
-        android:src="@drawable/logo_prueba"
-        android:tint="@color/black" />
+        android:src="@drawable/konectart_launcher" />
 </inset>

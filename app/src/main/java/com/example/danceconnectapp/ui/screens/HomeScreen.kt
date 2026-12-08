@@ -298,7 +298,7 @@ fun HomeScreen(
                 ) {
                     // --- 1. ENCABEZADO Y PERFIL ---
                     Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                        DanceConnectLogo(size = 80.dp)
+                        KonectArtLogo(width = 124.dp)
                         Spacer(modifier = Modifier.height(3.dp))
                     }
 
@@ -557,7 +557,7 @@ fun HomeScreen(
                             TopAppBar(
                                 modifier = Modifier.height(96.dp),
                                 title = {
-                                    DanceConnectLogo(size = 77.dp)
+                                    KonectArtLogo(width = 124.dp)
                                 },
                                 navigationIcon = {
                                     IconButton(

@@ -56,7 +56,7 @@ fun SplashScreen(
             .background(MaterialTheme.colorScheme.background),
         contentAlignment = Alignment.Center
     ) {
-        DanceConnectLogo(size = 200.dp, modifier = Modifier.scale(animatedScale))
+        KonectArtLogo(width = 240.dp, modifier = Modifier.scale(animatedScale))
     }
 }
 
