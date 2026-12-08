@@ -1,5 +1,6 @@
 package com.example.danceconnectapp.ui.screens
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -18,7 +19,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
-import com.example.danceconnectapp.ui.theme.ElegantBrown
 
 @Composable
 internal fun PublicationImage(
@@ -27,7 +27,7 @@ internal fun PublicationImage(
     modifier: Modifier = Modifier,
     contentScale: ContentScale = ContentScale.Crop,
     placeholderIcon: ImageVector = Icons.Outlined.Image,
-    accent: Color = ElegantBrown,
+    accent: Color = MaterialTheme.colorScheme.primary,
 ) {
     val remoteUrl = remember(imageUrl) { remotePublicationImageUrl(imageUrl) }
     var loaded by remember(remoteUrl) { mutableStateOf(false) }

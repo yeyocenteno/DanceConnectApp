@@ -1,8 +1,15 @@
-<resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
+<resources>
     <style name="Base.Theme.DanceConnectApp" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your light theme here. -->
-        <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
+        <item name="colorPrimary">@color/danceconnect_ui_primary</item>
+        <item name="colorOnPrimary">@color/danceconnect_on_primary</item>
+        <item name="colorSurface">@color/danceconnect_surface</item>
+        <item name="colorOnSurface">@color/danceconnect_on_surface</item>
+        <item name="android:colorAccent">@color/danceconnect_ui_primary</item>
+        <item name="android:windowBackground">@color/danceconnect_background</item>
+        <item name="android:statusBarColor">@color/danceconnect_background</item>
+        <item name="android:navigationBarColor">@color/danceconnect_background</item>
+        <item name="android:windowLightStatusBar">@bool/danceconnect_light_bars</item>
+        <item name="android:windowLightNavigationBar">@bool/danceconnect_light_bars</item>
     </style>
 
     <style name="Theme.DanceConnectApp" parent="Base.Theme.DanceConnectApp" />

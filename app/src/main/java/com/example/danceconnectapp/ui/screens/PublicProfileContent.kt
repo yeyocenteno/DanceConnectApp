@@ -75,7 +75,7 @@ fun PublicProfileContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.White)
+            .background(MaterialTheme.colorScheme.surface)
     ) {
 
         // ... (Secciones 1, 2, 3, 4 - Encabezado, Foto/Stats, Bio, Botón Seguir) ...
@@ -91,7 +91,7 @@ fun PublicProfileContent(
                 text = profile.username ?: "Usuario",
                 fontWeight = FontWeight.Bold,
                 fontSize = 24.sp,
-                color = Color.Black
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
 
@@ -108,7 +108,7 @@ fun PublicProfileContent(
                 modifier = Modifier
                     .size(80.dp)
                     .clip(CircleShape)
-                    .background(Color.LightGray),
+                    .background(MaterialTheme.colorScheme.outlineVariant),
                 contentScale = ContentScale.Crop
             )
 
@@ -131,7 +131,7 @@ fun PublicProfileContent(
             Text(
                 text = profile.bio.orEmpty().ifEmpty { "Sin biografía." },
                 fontSize = 14.sp,
-                color = Color.Black
+                color = MaterialTheme.colorScheme.onSurface
             )
 
             if (favoriteStyles.isNotEmpty()) {
@@ -139,7 +139,7 @@ fun PublicProfileContent(
                 Text(
                     text = favoriteStyles.joinToString(" • "),
                     fontSize = 13.sp,
-                    color = Color.Gray
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -153,8 +153,8 @@ fun PublicProfileContent(
             shape = RoundedCornerShape(8.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = if (profile.isFollowing)
-                    Color(0xFFE0E0E0) else MaterialTheme.colorScheme.primary,
-                contentColor = if (profile.isFollowing) Color.Black else Color.White
+                    MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.primary,
+                contentColor = if (profile.isFollowing) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onPrimary
             )
         ) {
             Text(if (profile.isFollowing) "Siguiendo" else "Seguir")
@@ -168,7 +168,7 @@ fun PublicProfileContent(
                 modifier = Modifier.fillMaxWidth().padding(32.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text("Aún no hay publicaciones", color = Color.Gray)
+                Text("Aún no hay publicaciones", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         } else {
             // UserClassesGrid debe estar definida en un archivo accesible.
@@ -204,7 +204,7 @@ fun PublicProfileContent(
                 ModalBottomSheet(
                     onDismissRequest = { showBottomSheet = false },
                     sheetState = sheetState,
-                    containerColor = Color.White
+                    containerColor = MaterialTheme.colorScheme.surface
                 ) {
                     // ClassDetailContent
                     // ClassDetailContent también debe estar disponible.

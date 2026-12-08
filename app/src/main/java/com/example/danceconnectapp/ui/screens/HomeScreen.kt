@@ -57,6 +57,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -69,13 +70,11 @@ import com.example.danceconnectapp.R
 import com.example.danceconnectapp.data.ArtDisciplines
 import com.example.danceconnectapp.data.local.UserPrefs
 import com.example.danceconnectapp.data.model.DanceClass
+import com.example.danceconnectapp.ui.theme.disciplineAccent
 import com.example.danceconnectapp.data.repository.ClassRepository
 import com.example.danceconnectapp.data.repository.ProfileRepository
 import com.example.danceconnectapp.ui.screens.classdetail.ClassDetailViewModel
 import com.example.danceconnectapp.ui.screens.classdetail.ClassDetailViewModelFactory
-import com.example.danceconnectapp.ui.theme.AppBackground
-import com.example.danceconnectapp.ui.theme.ElegantBrown
-import com.example.danceconnectapp.ui.theme.WhiteCard
 import com.example.danceconnectapp.viewmodel.HomeViewModel
 import kotlinx.coroutines.launch
 import java.util.Calendar
@@ -134,7 +133,7 @@ fun HomeScreen(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center
         ) {
-            CircularProgressIndicator(color = ElegantBrown)
+            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
         }
         return
     }
@@ -271,7 +270,7 @@ fun HomeScreen(
                 modifier = Modifier
                     .fillMaxHeight()
                     .width(300.dp),
-                drawerContainerColor = WhiteCard
+                drawerContainerColor = MaterialTheme.colorScheme.surface
             ) {
                 BackHandler(enabled = drawerState.isOpen) {
                     scope.launch { drawerState.close() }
@@ -286,6 +285,7 @@ fun HomeScreen(
                     Column(modifier = Modifier.padding(horizontal = 16.dp)) {
                         Image(
                             painter = painterResource(id = R.drawable.logo_prueba),
+                            colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary),
                             contentDescription = "Logo de DanceConnect",
                             modifier = Modifier
                                 .height(80.dp)
@@ -300,7 +300,7 @@ fun HomeScreen(
                             Icon(
                                 Icons.Filled.AccountCircle,
                                 contentDescription = "Perfil",
-                                tint = ElegantBrown
+                                tint = MaterialTheme.colorScheme.primary
                             )
                         },
                         label = { Text("Mi Perfil", fontWeight = FontWeight.SemiBold) },
@@ -315,8 +315,10 @@ fun HomeScreen(
                         },
                         modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
                         colors = NavigationDrawerItemDefaults.colors(
-                            selectedContainerColor = ElegantBrown.copy(alpha = 0.1f),
-                            unselectedTextColor = Color.DarkGray
+                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                            selectedTextColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     )
 
@@ -327,7 +329,7 @@ fun HomeScreen(
                         "FILTRAR CLASES",
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp,
-                        color = ElegantBrown,
+                        color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.padding(start = 16.dp, bottom = 4.dp)
                     )
 
@@ -362,11 +364,11 @@ fun HomeScreen(
                                     }
                                 } else null,
                                 colors = FilterChipDefaults.filterChipColors(
-                                    containerColor = Color(0xFFF0F0F0),
-                                    labelColor = Color.DarkGray,
-                                    selectedContainerColor = ElegantBrown,
-                                    selectedLabelColor = Color.White,
-                                    selectedLeadingIconColor = Color.White
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                    labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                                    selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary
                                 )
                             )
                         }
@@ -401,11 +403,11 @@ fun HomeScreen(
                                     }
                                 } else null,
                                 colors = FilterChipDefaults.filterChipColors(
-                                    containerColor = Color(0xFFF0F0F0),
-                                    labelColor = Color.DarkGray,
-                                    selectedContainerColor = ElegantBrown,
-                                    selectedLabelColor = Color.White,
-                                    selectedLeadingIconColor = Color.White
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                    labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                                    selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary
                                 )
                             )
                         }
@@ -427,8 +429,8 @@ fun HomeScreen(
                         OutlinedButton(
                             onClick = { showDatePicker = true },
                             modifier = Modifier.weight(1f),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = ElegantBrown),
-                            border = BorderStroke(1.dp, ElegantBrown)
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
                         ) {
                             Icon(
                                 Icons.Filled.CalendarMonth,
@@ -445,12 +447,12 @@ fun HomeScreen(
                                 modifier = Modifier
                                     .size(48.dp)
                                     .clip(CircleShape)
-                                    .background(ElegantBrown)
+                                    .background(MaterialTheme.colorScheme.primary)
                             ) {
                                 Icon(
                                     Icons.Filled.Close,
                                     contentDescription = "Limpiar Fecha",
-                                    tint = Color.White
+                                    tint = MaterialTheme.colorScheme.onPrimary
                                 )
                             }
                         }
@@ -478,14 +480,14 @@ fun HomeScreen(
                                 Icon(
                                     optionIcons[option] ?: Icons.Filled.ArrowRight,
                                     contentDescription = option,
-                                    tint = if (option == "Cerrar sesión") Color.Red else Color.DarkGray
+                                    tint = if (option == "Cerrar sesión") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             },
                             label = {
                                 Text(
                                     option,
                                     fontWeight = FontWeight.Normal,
-                                    color = if (option == "Cerrar sesión") Color.Red else Color.DarkGray
+                                    color = if (option == "Cerrar sesión") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             },
                             selected = false,
@@ -516,7 +518,7 @@ fun HomeScreen(
                             modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
                             colors = NavigationDrawerItemDefaults.colors(
                                 unselectedContainerColor = Color.Transparent,
-                                unselectedTextColor = Color.DarkGray
+                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         )
                     }
@@ -530,7 +532,7 @@ fun HomeScreen(
                     .pullRefresh(pullRefreshState)
             ) {
                 Scaffold(
-                    containerColor = AppBackground,
+                    containerColor = MaterialTheme.colorScheme.background,
                     modifier = Modifier.nestedScroll(nestedScrollConnection),
                     topBar = {
                         AnimatedVisibility(
@@ -543,6 +545,7 @@ fun HomeScreen(
                                 title = {
                                     Image(
                                         painter = painterResource(id = R.drawable.logo_prueba),
+                                        colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary),
                                         contentDescription = "Logo de DanceConnect",
                                         modifier = Modifier
                                             .height(85.dp)
@@ -581,14 +584,14 @@ fun HomeScreen(
                                                 Box(
                                                     modifier = Modifier
                                                         .size(8.dp)
-                                                        .background(Color.Red, CircleShape)
+                                                        .background(MaterialTheme.colorScheme.error, CircleShape)
                                                         .align(Alignment.TopEnd)
                                                 )
                                             }
                                         }
                                     }
                                 },
-                                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
+                                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
                             )
                         }
                     },
@@ -598,7 +601,8 @@ fun HomeScreen(
                                 .height(75.dp)
                                 .shadow(elevation = 10.dp),
                             contentPadding = PaddingValues(0.dp),
-                            containerColor = Color.White,
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            tonalElevation = 0.dp,
                             content = {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -609,7 +613,7 @@ fun HomeScreen(
                                         Icon(
                                             imageVector = Icons.Outlined.LibraryMusic,
                                             contentDescription = "Playlists",
-                                            tint = Color.Gray,
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                             modifier = Modifier.size(28.dp)
                                         )
                                     }
@@ -626,7 +630,7 @@ fun HomeScreen(
                                         Icon(
                                             imageVector = Icons.Outlined.Add,
                                             contentDescription = "Subir clase",
-                                            tint = Color.Gray,
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                             modifier = Modifier.size(32.dp)
                                         )
                                     }
@@ -643,7 +647,7 @@ fun HomeScreen(
                                         Icon(
                                             imageVector = Icons.Outlined.Person,
                                             contentDescription = "Perfil",
-                                            tint = Color.Gray,
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                             modifier = Modifier.size(28.dp)
                                         )
                                     }
@@ -655,12 +659,12 @@ fun HomeScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(Color(0xFFF5F5F5))
+                            .background(MaterialTheme.colorScheme.background)
                             .padding(padding)
                     ) {
                         // --- PESTAÑAS DEL FEED ---
                         Surface(
-                            color = Color.White,
+                            color = MaterialTheme.colorScheme.surface,
                             shadowElevation = 2.dp,
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -689,7 +693,7 @@ fun HomeScreen(
                                             text = tabTitle,
                                             fontSize = 15.sp,
                                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                            color = if (isSelected) ElegantBrown else Color.Gray
+                                            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                         Spacer(modifier = Modifier.height(4.dp))
                                         Box(
@@ -697,7 +701,7 @@ fun HomeScreen(
                                                 .width(36.dp)
                                                 .height(3.dp)
                                                 .clip(RoundedCornerShape(2.dp))
-                                                .background(if (isSelected) ElegantBrown else Color.Transparent)
+                                                .background(if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent)
                                         )
                                     }
                                 }
@@ -707,7 +711,7 @@ fun HomeScreen(
                                         text = favoriteDisciplines.joinToString(" · "),
                                         modifier = Modifier.weight(1f),
                                         fontSize = 11.sp,
-                                        color = Color.Gray,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 1
                                     )
                                 }
@@ -725,7 +729,7 @@ fun HomeScreen(
 
                         if (showEvents && eventsLoading) {
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                CircularProgressIndicator(color = ElegantBrown)
+                                CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                             }
                         } else if (showEvents && events.hasError) {
                             Column(
@@ -750,13 +754,13 @@ fun HomeScreen(
                                     text = "Personaliza tu \"Para ti\"",
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 18.sp,
-                                    color = Color.Black
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Text(
                                     text = "Elige hasta 2 disciplinas favoritas en tu perfil para ver publicaciones afines a tus gustos.",
                                     fontSize = 14.sp,
-                                    color = Color.Gray,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     textAlign = TextAlign.Center
                                 )
                                 Spacer(modifier = Modifier.height(16.dp))
@@ -768,10 +772,10 @@ fun HomeScreen(
                                             onProfileClick()
                                         }
                                     },
-                                    colors = ButtonDefaults.buttonColors(containerColor = ElegantBrown),
+                                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                                     shape = RoundedCornerShape(10.dp)
                                 ) {
-                                    Text("Ir a mi perfil", color = Color.White)
+                                    Text("Ir a mi perfil")
                                 }
                             }
                         } else if (displayedClasses.isEmpty()) {
@@ -789,7 +793,7 @@ fun HomeScreen(
                                         else -> "No hay clases que coincidan con los filtros."
                                     },
                                     fontSize = 14.sp,
-                                    color = Color.Gray,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     textAlign = TextAlign.Center
                                 )
                             }
@@ -809,7 +813,7 @@ fun HomeScreen(
                                     val resolvedDiscipline = resolveEffectiveDiscipline(danceClass)
                                         .ifBlank { "Arte" }
                                     val resolvedSubdiscipline = danceClass.subdiscipline?.takeIf { it.isNotBlank() }
-                                    val disciplineColor = ArtDisciplines.findByName(resolvedDiscipline)?.color ?: ElegantBrown
+                                    val disciplineColor = disciplineAccent(resolvedDiscipline)
 
                                     val formattedSchedule = danceClass.scheduleLabel()
 
@@ -819,7 +823,7 @@ fun HomeScreen(
                                                 .fillMaxWidth()
                                                 .clickable { openClassDetail(danceClass) },
                                             colors = CardDefaults.cardColors(
-                                                containerColor = Color.White
+                                                containerColor = MaterialTheme.colorScheme.surface
                                             ),
                                             border = if (selectedFeedTab == 1) {
                                                 BorderStroke(0.6.dp, disciplineColor.copy(alpha = 0.14f))
@@ -862,7 +866,7 @@ fun HomeScreen(
                                                         Spacer(modifier = Modifier.width(6.dp))
                                                         Text(
                                                             text = resolvedDiscipline,
-                                                            color = Color.Black.copy(alpha = 0.85f),
+                                                            color = MaterialTheme.colorScheme.onSurface,
                                                             fontWeight = FontWeight.SemiBold,
                                                             fontSize = 11.sp,
                                                             maxLines = 1
@@ -872,7 +876,7 @@ fun HomeScreen(
                                                     if (resolvedSubdiscipline != null) {
                                                         Text(
                                                             text = resolvedSubdiscipline,
-                                                            color = Color.Gray,
+                                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                             fontSize = 11.sp,
                                                             maxLines = 1,
                                                             modifier = Modifier.padding(top = 2.dp, start = 2.dp)
@@ -886,7 +890,7 @@ fun HomeScreen(
                                                         fontWeight = FontWeight.Bold,
                                                         fontSize = 15.sp,
                                                         lineHeight = 19.sp,
-                                                        color = Color.Black,
+                                                        color = MaterialTheme.colorScheme.onSurface,
                                                         maxLines = 2
                                                     )
 
@@ -895,7 +899,7 @@ fun HomeScreen(
                                                     danceClass.cardDateLabel()?.let { day ->
                                                         Text(
                                                             text = day,
-                                                            color = Color.DarkGray,
+                                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                             fontSize = 12.sp,
                                                             maxLines = 1,
                                                             overflow = TextOverflow.Ellipsis,
@@ -904,7 +908,7 @@ fun HomeScreen(
 
                                                     if (danceClass.isEvent) {
                                                         danceClass.priceLabel()?.let { price ->
-                                                            Text(price, color = ElegantBrown, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                                            Text(price, color = MaterialTheme.colorScheme.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                                         }
                                                     }
 
@@ -914,13 +918,13 @@ fun HomeScreen(
                                                             Icon(
                                                                 imageVector = Icons.Filled.Schedule,
                                                                 contentDescription = null,
-                                                                tint = ElegantBrown,
+                                                                tint = MaterialTheme.colorScheme.primary,
                                                                 modifier = Modifier.size(13.dp)
                                                             )
                                                             Spacer(modifier = Modifier.width(4.dp))
                                                             Text(
                                                                 text = formattedSchedule,
-                                                                color = ElegantBrown,
+                                                                color = MaterialTheme.colorScheme.primary,
                                                                 fontWeight = FontWeight.Medium,
                                                                 fontSize = 12.sp,
                                                                 maxLines = 1,
@@ -938,13 +942,13 @@ fun HomeScreen(
                                                     .align(Alignment.TopStart)
                                                     .padding(8.dp)
                                                     .size(28.dp)
-                                                    .background(Color.White.copy(alpha = 0.9f), CircleShape),
+                                                    .background(MaterialTheme.colorScheme.surface, CircleShape),
                                                 contentAlignment = Alignment.Center,
                                             ) {
                                                 Icon(
                                                     Icons.Outlined.Event,
                                                     contentDescription = "Evento",
-                                                    tint = ElegantBrown,
+                                                    tint = MaterialTheme.colorScheme.primary,
                                                     modifier = Modifier.size(15.dp),
                                                 )
                                             }
@@ -969,13 +973,13 @@ fun HomeScreen(
                                                 .align(Alignment.TopEnd)
                                                 .padding(8.dp)
                                                 .clip(CircleShape)
-                                                .background(Color.White.copy(alpha = 0.8f))
+                                                .background(MaterialTheme.colorScheme.surface)
                                                 .size(32.dp)
                                         ) {
                                             Icon(
                                                 imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
                                                 contentDescription = "Favorito",
-                                                tint = if (isFavorite) Color(0xFFC70039) else Color.Gray,
+                                                tint = if (isFavorite) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                                                 modifier = Modifier.size(20.dp)
                                             )
                                         }
@@ -990,6 +994,8 @@ fun HomeScreen(
                     PullRefreshIndicator(
                         refreshing = isLoading,
                         state = pullRefreshState,
+                        backgroundColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.align(Alignment.TopCenter)
                     )
                 }
@@ -1008,7 +1014,7 @@ fun HomeScreen(
 
                             ModalBottomSheet(
                                 onDismissRequest = { showBottomSheet = false },
-                                containerColor = Color.White
+                                containerColor = MaterialTheme.colorScheme.surface
                             ) {
                                 ClassDetailContent(
                                     classId = danceClass.id,
@@ -1100,26 +1106,26 @@ fun MinimalLogoutConfirmationDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color.White,
+        containerColor = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(12.dp),
         title = {
             Text(
                 "¿Cerrar Sesión?",
                 fontWeight = FontWeight.Bold,
-                color = ElegantBrown,
+                color = MaterialTheme.colorScheme.primary,
                 fontSize = 20.sp
             )
         },
         text = {
             Text(
                 "Estás a punto de cerrar tu sesión. ¿Quieres confirmar?",
-                color = Color.DarkGray
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         },
         confirmButton = {
             TextButton(
                 onClick = onConfirm,
-                colors = ButtonDefaults.textButtonColors(contentColor = Color.Red)
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
             ) {
                 Text("Cerrar Sesión", fontWeight = FontWeight.SemiBold)
             }
@@ -1127,7 +1133,7 @@ fun MinimalLogoutConfirmationDialog(
         dismissButton = {
             TextButton(
                 onClick = onDismiss,
-                colors = ButtonDefaults.textButtonColors(contentColor = ElegantBrown)
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.primary)
             ) {
                 Text("Cancelar")
             }
@@ -1156,7 +1162,7 @@ fun CollapsingTopBar(
         title = titleContent,
         navigationIcon = navigationIcon,
         actions = actions,
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
     )
 }
 
@@ -1168,20 +1174,20 @@ fun GuestAuthPromptDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color.White,
+        containerColor = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(14.dp),
         title = {
             Text(
                 text = "Cuenta requerida",
                 fontWeight = FontWeight.Bold,
-                color = ElegantBrown,
+                color = MaterialTheme.colorScheme.primary,
                 fontSize = 20.sp
             )
         },
         text = {
             Text(
                 text = "Como invitado puedes explorar las clases y eventos disponibles. Inicia sesión o crea una cuenta para usar $featureName.",
-                color = Color.DarkGray,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 14.sp
             )
         },
@@ -1191,14 +1197,14 @@ fun GuestAuthPromptDialog(
                     onDismiss()
                     onLoginClick()
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = ElegantBrown)
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
             ) {
-                Text("Iniciar sesión", color = Color.White, fontWeight = FontWeight.SemiBold)
+                Text("Iniciar sesión", fontWeight = FontWeight.SemiBold)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Seguir explorando", color = Color.Gray)
+                Text("Seguir explorando", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     )

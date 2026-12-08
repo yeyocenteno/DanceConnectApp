@@ -1,19 +1,85 @@
-// ui/theme/Color.kt
 package com.example.danceconnectapp.ui.theme
 
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
-val AppBackground = Color(0xFFF0F0F0)    // Mismo del Splash/Login
-val BottomBarColor = Color(0xFFE0E0E0)    // Ligeramente más oscuro que el fondo
-val ElegantBrown = Color(0xFF6D4C41)      // Café "Moca" elegante
-val WhiteCard = Color(0xFFFFFFFF)
+internal val DanceIndigo = Color(0xFF4D46B6)
 
-// Nuevos colores para un look más minimalista en notificaciones
-val PrimaryIconColor = Color(0xFF757575) // Gris oscuro para iconos
-val SecondaryTextColor = Color(0xFF9E9E9E) // Gris medio para texto secundario
-val UnreadNotificationBackground = Color(0xFFFFF8E1) // Un color crema muy suave para no leídas
-val DividerColor = Color(0xFFE0E0E0) // Separadores más suaves
+internal val LightColorScheme = lightColorScheme(
+    primary = DanceIndigo,
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFE7E9FF),
+    onPrimaryContainer = Color(0xFF282366),
+    inversePrimary = Color(0xFFBEC2FF),
+    secondary = Color(0xFF08685F),
+    onSecondary = Color.White,
+    secondaryContainer = Color(0xFFD6F1E9),
+    onSecondaryContainer = Color(0xFF15493F),
+    tertiary = Color(0xFF335B85),
+    onTertiary = Color.White,
+    tertiaryContainer = Color(0xFFDCEBFA),
+    onTertiaryContainer = Color(0xFF243F60),
+    background = Color(0xFFF8F8F8),
+    onBackground = Color(0xFF202228),
+    surface = Color.White,
+    onSurface = Color(0xFF202228),
+    surfaceVariant = Color(0xFFEEEEEE),
+    onSurfaceVariant = Color(0xFF4D5057),
+    surfaceTint = Color.Transparent,
+    surfaceDim = Color(0xFFDEDEDE),
+    surfaceBright = Color.White,
+    surfaceContainerLowest = Color.White,
+    surfaceContainerLow = Color(0xFFFAFAFA),
+    surfaceContainer = Color(0xFFF3F3F3),
+    surfaceContainerHigh = Color(0xFFECECEC),
+    surfaceContainerHighest = Color(0xFFE5E5E5),
+    inverseSurface = Color(0xFF303030),
+    inverseOnSurface = Color(0xFFF4F4F4),
+    outline = Color(0xFF747781),
+    outlineVariant = Color(0xFFDADADA),
+    error = Color(0xFFA3263F),
+    onError = Color.White,
+    errorContainer = Color(0xFFFFE1E7),
+    onErrorContainer = Color(0xFF64152A),
+    scrim = Color.Black,
+)
 
-val AlmostBlack = Color(0xD3000000)
-
-val SpotifyGreen = Color(0xFF1DB954)
+internal val DarkColorScheme = darkColorScheme(
+    primary = Color(0xFFBEC2FF),
+    onPrimary = Color(0xFF241C62),
+    primaryContainer = Color(0xFF37317B),
+    onPrimaryContainer = Color(0xFFE0E2FF),
+    inversePrimary = DanceIndigo,
+    secondary = Color(0xFF83D8C6),
+    onSecondary = Color(0xFF102C27),
+    secondaryContainer = Color(0xFF204B43),
+    onSecondaryContainer = Color(0xFFB6F3E2),
+    tertiary = Color(0xFFA9CFFF),
+    onTertiary = Color(0xFF132D49),
+    tertiaryContainer = Color(0xFF2A4261),
+    onTertiaryContainer = Color(0xFFDFEDFF),
+    background = Color(0xFF131313),
+    onBackground = Color(0xFFECEDEF),
+    surface = Color(0xFF191919),
+    onSurface = Color(0xFFECEDEF),
+    surfaceVariant = Color(0xFF2E2E2E),
+    onSurfaceVariant = Color(0xFFC4C7CF),
+    surfaceTint = Color.Transparent,
+    surfaceDim = Color(0xFF131313),
+    surfaceBright = Color(0xFF363636),
+    surfaceContainerLowest = Color(0xFF0E0E0E),
+    surfaceContainerLow = Color(0xFF1C1C1C),
+    surfaceContainer = Color(0xFF222222),
+    surfaceContainerHigh = Color(0xFF292929),
+    surfaceContainerHighest = Color(0xFF323232),
+    inverseSurface = Color(0xFFF0F0F0),
+    inverseOnSurface = Color(0xFF262626),
+    outline = Color(0xFF9597A0),
+    outlineVariant = Color(0xFF454545),
+    error = Color(0xFFFFAAB7),
+    onError = Color(0xFF561328),
+    errorContainer = Color(0xFF672537),
+    onErrorContainer = Color(0xFFFFD9E1),
+    scrim = Color.Black,
+)

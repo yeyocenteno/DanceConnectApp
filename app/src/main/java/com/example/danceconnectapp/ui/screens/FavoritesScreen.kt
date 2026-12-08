@@ -98,7 +98,7 @@ fun FavoritesScreen(
             ) {
                 Text(
                     "¡Aún no tienes clases favoritas!",
-                    color = Color.Gray,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 18.sp
                 )
             }
@@ -139,7 +139,7 @@ fun FavoritesScreen(
 
             ModalBottomSheet(
                 onDismissRequest = { showBottomSheet = false },
-                containerColor = Color.White
+                containerColor = MaterialTheme.colorScheme.surface
             ) {
                 ClassDetailContent(
                     classId = selectedClass!!.id!!,
@@ -180,7 +180,7 @@ fun FavoriteClassCard(danceClass: DanceClass, onClick: () -> Unit) {
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(12.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column {
             // Imagen de la clase
@@ -213,7 +213,7 @@ fun FavoriteClassCard(danceClass: DanceClass, onClick: () -> Unit) {
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         "${danceClass.style} (${danceClass.difficulty})",
-                        color = Color.Gray,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 12.sp
                     )
                 }

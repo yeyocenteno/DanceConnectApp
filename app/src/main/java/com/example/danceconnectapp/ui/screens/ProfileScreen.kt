@@ -36,7 +36,6 @@ import com.example.danceconnectapp.data.repository.ClassRepository
 import com.example.danceconnectapp.data.repository.ProfileRepository
 import com.example.danceconnectapp.ui.screens.classdetail.ClassDetailViewModel
 import com.example.danceconnectapp.ui.screens.classdetail.ClassDetailViewModelFactory
-import com.example.danceconnectapp.ui.theme.ElegantBrown
 import com.example.danceconnectapp.viewmodel.ProfileViewModel
 
 // =================================================================
@@ -89,7 +88,7 @@ fun ProfileScreen(
     onDeleteClass: (String) -> Unit // Para navegar desde el detalle
 ) {
     if (isGuest) {
-        Scaffold(containerColor = Color.White) { paddingValues ->
+        Scaffold(containerColor = MaterialTheme.colorScheme.surface) { paddingValues ->
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -102,22 +101,22 @@ fun ProfileScreen(
                     text = "Modo Invitado",
                     fontWeight = FontWeight.Bold,
                     fontSize = 22.sp,
-                    color = Color.Black
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = "Inicia sesión o crea una cuenta para ver y editar tu perfil, administrar favoritos y publicar clases o eventos.",
                     fontSize = 14.sp,
-                    color = Color.Gray,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
                 )
                 Spacer(modifier = Modifier.height(20.dp))
                 Button(
                     onClick = onRequireLogin,
-                    colors = ButtonDefaults.buttonColors(containerColor = ElegantBrown),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                     shape = RoundedCornerShape(10.dp)
                 ) {
-                    Text("Iniciar sesión / Crear cuenta", color = Color.White)
+                    Text("Iniciar sesión / Crear cuenta")
                 }
             }
         }
@@ -220,7 +219,7 @@ fun ProfileContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.White)
+            .background(MaterialTheme.colorScheme.surface)
     ) {
 
         // =================================================================
@@ -244,13 +243,13 @@ fun ProfileContent(
                     text = profile.username ?: "Usuario Nuevo",
                     fontWeight = FontWeight.Bold,
                     fontSize = 24.sp,
-                    color = Color.Black
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(modifier = Modifier.width(4.dp))
                 Icon(
                     imageVector = Icons.Default.KeyboardArrowDown,
                     contentDescription = "Opciones",
-                    tint = Color.Gray,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp)
                 )
                 DropdownMenu(
@@ -271,7 +270,7 @@ fun ProfileContent(
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ExitToApp,
                     contentDescription = "Cerrar Sesión",
-                    tint = Color.LightGray,
+                    tint = MaterialTheme.colorScheme.outlineVariant,
                     modifier = Modifier.size(28.dp)
                 )
             }
@@ -291,7 +290,7 @@ fun ProfileContent(
                 modifier = Modifier
                     .size(80.dp)
                     .clip(CircleShape)
-                    .background(Color.LightGray),
+                    .background(MaterialTheme.colorScheme.outlineVariant),
                 contentScale = ContentScale.Crop
             )
             Spacer(modifier = Modifier.width(20.dp))
@@ -312,7 +311,7 @@ fun ProfileContent(
             Text(
                 text = profile.bio.orEmpty().ifEmpty { "Sin biografía." },
                 fontSize = 14.sp,
-                color = Color.Black,
+                color = MaterialTheme.colorScheme.onSurface,
                 lineHeight = 20.sp
             )
             Spacer(modifier = Modifier.height(4.dp))
@@ -320,7 +319,7 @@ fun ProfileContent(
                 Text(
                     text = profile.favoriteStyles?.joinToString(" • ") ?: "",
                     fontSize = 13.sp,
-                    color = Color.Gray,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontWeight = FontWeight.Medium
                 )
             }
@@ -337,13 +336,13 @@ fun ProfileContent(
                 onClick = onEditProfileClick,
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(8.dp),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.Black)
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
             ) {
                 Text("Editar perfil", fontWeight = FontWeight.SemiBold)
             }
         }
         Spacer(modifier = Modifier.height(8.dp))
-        HorizontalDivider(thickness = 1.dp, color = Color(0xFFF0F0F0))
+        HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.surfaceContainer)
 
         // =================================================================
         // 5. GRID DE CLASES (FEED)
@@ -383,7 +382,7 @@ fun ProfileContent(
                 ModalBottomSheet(
                     onDismissRequest = { showBottomSheet = false },
                     sheetState = sheetState,
-                    containerColor = Color.White
+                    containerColor = MaterialTheme.colorScheme.surface
                 ) {
                     ClassDetailContent(
                         classId = classId,
@@ -427,12 +426,12 @@ fun StatColumn(count: Int, label: String) {
             text = count.toString(),
             fontWeight = FontWeight.Bold,
             fontSize = 16.sp,
-            color = Color.Black
+            color = MaterialTheme.colorScheme.onSurface
         )
         Text(
             text = label,
             fontSize = 12.sp,
-            color = Color.Gray
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
@@ -479,13 +478,13 @@ fun EmptyClassesMessage() {
             text = "¡Aún no hay Clases publicadas!",
             fontSize = 20.sp,
             fontWeight = FontWeight.Bold,
-            color = Color.Gray
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = "Crea tu primera clase y haz que el mundo baile.",
             fontSize = 14.sp,
-            color = Color.LightGray
+            color = MaterialTheme.colorScheme.outlineVariant
         )
     }
 }
@@ -522,7 +521,7 @@ fun ErrorMessage(message: String) {
         Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = message,
-            color = Color.Gray
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
@@ -538,13 +537,13 @@ fun LogoutConfirmationDialog(
             Text(
                 text = "¿Cerrar Sesión?",
                 fontWeight = FontWeight.Bold,
-                color = Color.Black
+                color = MaterialTheme.colorScheme.onSurface
             )
         },
         text = {
             Text(
                 text = "¿Estás seguro de que quieres cerrar tu sesión actual?",
-                color = Color.DarkGray
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         },
         confirmButton = {
@@ -565,7 +564,7 @@ fun LogoutConfirmationDialog(
                 )
             }
         },
-        containerColor = Color.White,
+        containerColor = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(12.dp)
     )
 }
