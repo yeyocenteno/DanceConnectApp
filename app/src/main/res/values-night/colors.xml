@@ -1,0 +1,8 @@
+<resources>
+    <color name="danceconnect_ui_primary">#BEC2FF</color>
+    <color name="danceconnect_on_primary">#241C62</color>
+    <color name="danceconnect_background">#131313</color>
+    <color name="danceconnect_surface">#191919</color>
+    <color name="danceconnect_on_surface">#ECEDEF</color>
+    <bool name="danceconnect_light_bars">false</bool>
+</resources>

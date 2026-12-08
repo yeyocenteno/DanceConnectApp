@@ -1,6 +1,5 @@
 package com.example.danceconnectapp.ui.screens
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,7 +42,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import coil.compose.rememberAsyncImagePainter
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -100,7 +98,7 @@ fun FavoritesScreen(
             ) {
                 Text(
                     "¡Aún no tienes clases favoritas!",
-                    color = Color.Gray,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 18.sp
                 )
             }
@@ -141,7 +139,7 @@ fun FavoritesScreen(
 
             ModalBottomSheet(
                 onDismissRequest = { showBottomSheet = false },
-                containerColor = Color.White
+                containerColor = MaterialTheme.colorScheme.surface
             ) {
                 ClassDetailContent(
                     classId = selectedClass!!.id!!,
@@ -182,12 +180,12 @@ fun FavoriteClassCard(danceClass: DanceClass, onClick: () -> Unit) {
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(12.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column {
             // Imagen de la clase
-            Image(
-                painter = rememberAsyncImagePainter(danceClass.imageUrl),
+            PublicationImage(
+                imageUrl = danceClass.imageUrl,
                 contentDescription = danceClass.title,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -215,7 +213,7 @@ fun FavoriteClassCard(danceClass: DanceClass, onClick: () -> Unit) {
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         "${danceClass.style} (${danceClass.difficulty})",
-                        color = Color.Gray,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 12.sp
                     )
                 }

@@ -4,9 +4,9 @@ import android.util.Log
 import com.example.danceconnectapp.data.remote.RetrofitClient
 import com.example.danceconnectapp.data.local.UserPrefs
 import com.example.danceconnectapp.data.model.Playlist
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import retrofit2.Response // <--- Asegúrate que esta línea esté aquí
 
 /**
  * Repositorio para manejar la lógica de datos relacionada con las Playlists.
@@ -43,6 +43,8 @@ class PlaylistRepository(
                     Log.e("PlaylistRepo", "Error en búsqueda: HTTP ${response.code()}")
                     Result.failure(Exception("Error en la búsqueda de playlists: ${response.code()}"))
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
                 // Manejo de errores de red o deserialización
                 Log.e("PlaylistRepo", "No se pudo obtener la lista de playlists.")

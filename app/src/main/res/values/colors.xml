@@ -2,4 +2,12 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    <color name="danceconnect_brand">#4D46B6</color>
+    <color name="danceconnect_logo_background">#F8F8F8</color>
+    <color name="danceconnect_ui_primary">@color/danceconnect_brand</color>
+    <color name="danceconnect_on_primary">#FFFFFF</color>
+    <color name="danceconnect_background">#F8F8F8</color>
+    <color name="danceconnect_surface">#FFFFFF</color>
+    <color name="danceconnect_on_surface">#202228</color>
+    <bool name="danceconnect_light_bars">true</bool>
 </resources>

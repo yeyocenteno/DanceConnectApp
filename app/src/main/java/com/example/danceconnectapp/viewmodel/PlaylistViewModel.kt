@@ -9,6 +9,7 @@ import com.example.danceconnectapp.data.model.Playlist
 import com.example.danceconnectapp.data.repository.PlaylistRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 
 /**
@@ -41,52 +42,22 @@ class PlaylistViewModel(
     private var searchJob: Job? = null
 
 
-    // --- LÓGICA DE BÚSQUEDA ---
-
-    /**
-     * Inicia una búsqueda con 'debounce' (retraso) para evitar sobrecargar
-     * el backend con cada pulsación de tecla.
-     */
     fun onQueryChanged(newQuery: String) {
         currentQuery = newQuery
-
-        // 1. Cancela cualquier búsqueda anterior que aún no haya comenzado
         searchJob?.cancel()
+        playlists = emptyList()
+        error = null
 
-        // 2. Si la consulta está vacía, limpia resultados y detén la función
-        if (newQuery.isBlank()) {
-            playlists = emptyList()
-            return
-        }
+        val query = newQuery.trim()
+        loading = query.isNotEmpty()
+        if (!loading) return
 
-        // 3. Inicia una nueva corrutina con un pequeño retraso (debounce)
         searchJob = viewModelScope.launch {
-            delay(500L) // Espera 500ms para ver si el usuario sigue escribiendo
-
-            // Si el job no fue cancelado, realiza la búsqueda
-            searchPlaylists(newQuery)
-        }
-    }
-
-    /**
-     * Realiza la llamada real al repositorio.
-     */
-    private fun searchPlaylists(query: String) {
-        // Ejecutamos la búsqueda en el viewModelScope
-        viewModelScope.launch {
-            loading = true
-            error = null
-
+            delay(500L)
             val result = playlistRepo.searchPlaylists(query)
-
-            result.onSuccess { list ->
-                playlists = list // Actualiza la lista de la UI
-                error = null
-            }.onFailure { ex ->
-                playlists = emptyList()
-                error = ex.message ?: "Error desconocido al buscar playlists."
-            }
-
+            ensureActive()
+            result.onSuccess { playlists = it }
+                .onFailure { error = it.message ?: "No se pudo buscar en Spotify." }
             loading = false
         }
     }

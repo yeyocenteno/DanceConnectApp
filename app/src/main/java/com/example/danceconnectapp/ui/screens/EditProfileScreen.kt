@@ -19,8 +19,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.danceconnectapp.data.ArtDisciplines
-import com.example.danceconnectapp.ui.theme.ElegantBrown
-import com.example.danceconnectapp.ui.theme.SecondaryTextColor
 import com.example.danceconnectapp.viewmodel.ProfileViewModel
 
 private const val MAX_FAVORITE_DISCIPLINES = 2
@@ -108,34 +106,36 @@ fun EditProfileScreen(
                         .fillMaxWidth()
                         .padding(20.dp)
                 ) {
-                    Text("Nombre", fontSize = 16.sp, color = Color.Black)
+                    Text("Nombre", fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface)
                     Spacer(Modifier.height(6.dp))
 
                     BasicTextField(
                         value = name,
                         onValueChange = { name = it },
-                        textStyle = TextStyle(fontSize = 16.sp, color = Color.Black),
+                        cursorBrush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary),
+                        textStyle = TextStyle(fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface),
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(8.dp))
-                            .background(Color(0xFFF1F1F1))
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                             .padding(12.dp)
                     )
 
                     Spacer(Modifier.height(16.dp))
 
-                    Text("Biografía", fontSize = 16.sp, color = Color.Black)
+                    Text("Biografía", fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface)
                     Spacer(Modifier.height(6.dp))
 
                     BasicTextField(
                         value = bio,
                         onValueChange = { bio = it },
-                        textStyle = TextStyle(fontSize = 16.sp, color = Color.Black),
+                        cursorBrush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary),
+                        textStyle = TextStyle(fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface),
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(120.dp)
                             .clip(RoundedCornerShape(8.dp))
-                            .background(Color(0xFFF1F1F1))
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                             .padding(12.dp)
                     )
 
@@ -150,20 +150,20 @@ fun EditProfileScreen(
                             text = "Disciplinas Favoritas",
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Medium,
-                            color = Color.Black
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
                             text = "${favoriteDisciplines.size}/$MAX_FAVORITE_DISCIPLINES",
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = ElegantBrown
+                            color = MaterialTheme.colorScheme.primary
                         )
                     }
 
                     Text(
                         text = "Elige hasta 2 disciplinas para personalizar tu pestaña \"Para ti\".",
                         fontSize = 12.sp,
-                        color = SecondaryTextColor,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 2.dp, bottom = 8.dp)
                     )
 
@@ -190,9 +190,9 @@ fun EditProfileScreen(
                                     { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
                                 } else null,
                                 colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = ElegantBrown,
-                                    selectedLabelColor = Color.White,
-                                    selectedLeadingIconColor = Color.White
+                                    selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                                    selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary
                                 )
                             )
                         }

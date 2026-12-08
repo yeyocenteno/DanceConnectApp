@@ -12,6 +12,9 @@ internal enum class PublicationType(val value: String) {
     CLASS("class"), EVENT("event")
 }
 
+internal const val DEFAULT_CLASS_DIFFICULTY = "Nivel Abierto"
+internal const val EVENT_DIFFICULTY = "No aplica"
+
 private val eventDateFormat = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm", Locale.ROOT)
 private val maxPrice = BigDecimal("99999999.99")
 
@@ -49,7 +52,8 @@ internal data class ClassPublicationForm(
 
     fun toDanceClass(publishDate: LocalDate = LocalDate.now()): DanceClass? {
         val selectedDate = date ?: return null
-        if (title.isBlank() || discipline.isBlank() || difficulty.isBlank() ||
+        val publicationDifficulty = if (type == PublicationType.EVENT) EVENT_DIFFICULTY else difficulty
+        if (title.isBlank() || discipline.isBlank() || publicationDifficulty.isBlank() ||
             !isTimeRangeValid || !isPriceValid
         ) return null
 
@@ -59,10 +63,12 @@ internal data class ClassPublicationForm(
             id = "",
             title = title,
             style = subdiscipline ?: discipline,
-            difficulty = difficulty,
+            difficulty = publicationDifficulty,
             date = selectedDate.toString(),
             imageUrl = imageUrl,
-            instructorName = instructor.ifBlank { "Instructor Desconocido" },
+            // Cuando el backend soporte menciones, sugerir cuentas al escribir @ y vincular su ID estable.
+            // Conservar instructorName como respaldo de texto libre.
+            instructorName = instructor.trim().ifEmpty { null },
             description = description.ifBlank { "Descripción pendiente." },
             spotifyPlaylistUrl = spotifyUrl.ifBlank { null },
             publishDate = publishDate.toString(),

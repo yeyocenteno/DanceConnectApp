@@ -40,7 +40,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -53,13 +52,6 @@ import androidx.core.content.FileProvider
 import coil.compose.rememberAsyncImagePainter
 import com.example.danceconnectapp.data.ArtDisciplines
 import com.example.danceconnectapp.data.model.DanceClass
-import com.example.danceconnectapp.ui.theme.AlmostBlack
-import com.example.danceconnectapp.ui.theme.AppBackground
-import com.example.danceconnectapp.ui.theme.DividerColor
-import com.example.danceconnectapp.ui.theme.ElegantBrown
-import com.example.danceconnectapp.ui.theme.SecondaryTextColor
-import com.example.danceconnectapp.ui.theme.SpotifyGreen
-import com.example.danceconnectapp.ui.theme.WhiteCard
 import com.yalantis.ucrop.UCrop
 import java.io.File
 import java.time.Instant
@@ -107,7 +99,7 @@ fun AddClassScreen(
     var selectedDiscipline by remember { mutableStateOf(ArtDisciplines.all.firstOrNull()?.name ?: "") }
     var selectedSubdiscipline by remember { mutableStateOf<String?>(null) }
 
-    var difficulty by remember { mutableStateOf("") }
+    var difficulty by remember { mutableStateOf(DEFAULT_CLASS_DIFFICULTY) }
     var instructor by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
     var spotifyUrl by remember { mutableStateOf("") }
@@ -137,7 +129,7 @@ fun AddClassScreen(
         "Intermedio",
         "Avanzado",
         "MasterClass",
-        "Nivel Abierto",
+        DEFAULT_CLASS_DIFFICULTY,
         "No aplica"
     )
 
@@ -248,10 +240,10 @@ fun AddClassScreen(
                         Icon(Icons.Default.ArrowBack, contentDescription = "Atrás")
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
             )
         },
-        containerColor = Color.White
+        containerColor = MaterialTheme.colorScheme.surface
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
             Spacer(modifier = Modifier.height(16.dp))
@@ -344,6 +336,7 @@ fun ImageSelectionAndCropStep(
     onBack: () -> Unit,
     initialImageUri: Uri? = null
 ) {
+    val cropColors = MaterialTheme.colorScheme
     val context = LocalContext.current
     var currentDisplayUri by remember { mutableStateOf(initialImageUri) }
 
@@ -367,11 +360,11 @@ fun ImageSelectionAndCropStep(
             val destinationUri = getTempUri(context, destinationFileName)
 
             val options = UCrop.Options().apply {
-                setToolbarColor(ElegantBrown.toArgb())
-                setStatusBarColor(Color.Black.toArgb())
-                setToolbarWidgetColor(WhiteCard.toArgb())
-                setActiveControlsWidgetColor(ElegantBrown.toArgb())
-                setRootViewBackgroundColor(AppBackground.toArgb())
+                setToolbarColor(cropColors.primary.toArgb())
+                setStatusBarColor(cropColors.surface.toArgb())
+                setToolbarWidgetColor(cropColors.onPrimary.toArgb())
+                setActiveControlsWidgetColor(cropColors.primary.toArgb())
+                setRootViewBackgroundColor(cropColors.background.toArgb())
                 setFreeStyleCropEnabled(true)
                 setAspectRatioOptions(
                     0,
@@ -386,13 +379,14 @@ fun ImageSelectionAndCropStep(
                 .withMaxResultSize(1080, 1080)
                 .withOptions(options)
                 .getIntent(context)
+                .setClass(context, InsetCropActivity::class.java)
 
             cropLauncher.launch(uCropIntent)
         }
     }
 
     Column(
-        modifier = Modifier.fillMaxSize().background(AppBackground).padding(16.dp),
+        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Card(
@@ -402,25 +396,21 @@ fun ImageSelectionAndCropStep(
                 .padding(vertical = 16.dp)
                 .clickable { galleryLauncher.launch("image/*") },
             shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
         ) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                val imagePainter = rememberAsyncImagePainter(
-                    model = currentDisplayUri ?: "https://via.placeholder.com/600x400.png?text=Toca+para+seleccionar"
-                )
-
-                Image(
-                    painter = imagePainter,
-                    contentDescription = "Imagen seleccionada",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-
-                if (currentDisplayUri == null) {
+                if (currentDisplayUri != null) {
+                    Image(
+                        painter = rememberAsyncImagePainter(currentDisplayUri),
+                        contentDescription = "Imagen seleccionada",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(Icons.Default.AddAPhoto, contentDescription = null, tint = Color.Gray, modifier = Modifier.size(48.dp))
-                        Text("Toca para agregar foto", color = Color.Gray)
+                        Icon(Icons.Default.AddAPhoto, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(48.dp))
+                        Text("Toca para agregar foto", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -431,7 +421,7 @@ fun ImageSelectionAndCropStep(
         Button(
             onClick = { galleryLauncher.launch("image/*") },
             modifier = Modifier.fillMaxWidth().height(50.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4E342E)),
+            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
             shape = RoundedCornerShape(12.dp)
         ) {
             Icon(Icons.Default.PhotoLibrary, contentDescription = null)
@@ -443,7 +433,7 @@ fun ImageSelectionAndCropStep(
 
         if (currentDisplayUri != null) {
             TextButton(onClick = { galleryLauncher.launch("image/*") }) {
-                Text("Cambiar Imagen", color = Color.Gray)
+                Text("Cambiar Imagen", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -480,7 +470,7 @@ fun ImageSelectionStep(
                 .height(250.dp)
                 .padding(vertical = 8.dp),
             shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = WhiteCard),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
         ) {
             Box(modifier = Modifier.fillMaxSize().clickable { imagePickerLauncher.launch("image/*") }, contentAlignment = Alignment.Center) {
@@ -500,11 +490,11 @@ fun ImageSelectionStep(
                         Icon(
                             Icons.Default.AddAPhoto,
                             contentDescription = null,
-                            tint = Color.Gray,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(48.dp)
                         )
                         Spacer(Modifier.height(8.dp))
-                        Text("Toca el área o el botón para seleccionar una foto", color = Color.Gray)
+                        Text("Toca el área o el botón para seleccionar una foto", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -517,15 +507,15 @@ fun ImageSelectionStep(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(vertical = 8.dp),
-            backgroundColor = ElegantBrown
+            backgroundColor = MaterialTheme.colorScheme.primary
         )
 
-        Divider(color = Color.LightGray.copy(alpha = 0.5f))
+        Divider(color = MaterialTheme.colorScheme.outlineVariant)
 
         Text(
             "Imágenes sugeridas:",
             fontWeight = FontWeight.Bold,
-            color = ElegantBrown,
+            color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)
         )
 
@@ -583,7 +573,7 @@ fun MinimalistActionButton(
         modifier = modifier.height(50.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = backgroundColor,
-            contentColor = Color.White
+            contentColor = MaterialTheme.colorScheme.onPrimary
         ),
         shape = RoundedCornerShape(12.dp),
         elevation = ButtonDefaults.buttonElevation(defaultElevation = 6.dp),
@@ -656,41 +646,40 @@ private fun DetailsFormStep(
     onCurrencyChange: (String) -> Unit
 ) {
     var expandedDiscipline by remember { mutableStateOf(false) }
-    var expandedDifficulty by remember { mutableStateOf(false) }
     val isEvent = publicationType == PublicationType.EVENT
     val dateFormatter = remember { DateTimeFormatter.ofPattern("EEEE, dd MMM yyyy", Locale.forLanguageTag("es-MX")) }
     val dateText = selectedDate?.format(dateFormatter)
         ?: if (isEvent) "Seleccionar fecha del evento" else "Seleccionar fecha de la clase"
-    val uriHandler = LocalUriHandler.current
+    val context = LocalContext.current
     var showAdvancedOptions by remember { mutableStateOf(false) }
     var showSpotifyInfoDialog by remember { mutableStateOf(false) }
 
     val minimalistColors = TextFieldDefaults.colors(
-        focusedContainerColor = WhiteCard,
-        unfocusedContainerColor = WhiteCard,
-        disabledContainerColor = WhiteCard,
-        focusedTextColor = Color.Black,
-        unfocusedTextColor = Color.Black,
-        focusedIndicatorColor = ElegantBrown,
-        unfocusedIndicatorColor = DividerColor,
-        cursorColor = ElegantBrown,
-        focusedLabelColor = ElegantBrown,
-        unfocusedLabelColor = SecondaryTextColor,
-        focusedTrailingIconColor = ElegantBrown,
-        unfocusedTrailingIconColor = SecondaryTextColor,
+        focusedContainerColor = MaterialTheme.colorScheme.surface,
+        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+        disabledContainerColor = MaterialTheme.colorScheme.surface,
+        focusedTextColor = MaterialTheme.colorScheme.onSurface,
+        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+        focusedIndicatorColor = MaterialTheme.colorScheme.primary,
+        unfocusedIndicatorColor = MaterialTheme.colorScheme.outlineVariant,
+        cursorColor = MaterialTheme.colorScheme.primary,
+        focusedLabelColor = MaterialTheme.colorScheme.primary,
+        unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        focusedTrailingIconColor = MaterialTheme.colorScheme.primary,
+        unfocusedTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.White)
+            .background(MaterialTheme.colorScheme.surface)
             .padding(horizontal = 16.dp, vertical = 16.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .clip(RoundedCornerShape(16.dp))
-                .background(Color.White)
+                .background(MaterialTheme.colorScheme.surface)
                 .verticalScroll(rememberScrollState())
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -778,7 +767,7 @@ private fun DetailsFormStep(
                     ExposedDropdownMenu(
                         expanded = expandedDiscipline,
                         onDismissRequest = { expandedDiscipline = false },
-                        modifier = Modifier.background(WhiteCard)
+                        modifier = Modifier.background(MaterialTheme.colorScheme.surface)
                     ) {
                         disciplineOptions.forEach { selectionOption ->
                             DropdownMenuItem(
@@ -797,7 +786,7 @@ private fun DetailsFormStep(
                     Text(
                         text = "Subdisciplina (opcional)",
                         style = MaterialTheme.typography.labelMedium,
-                        color = SecondaryTextColor,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 4.dp, bottom = 6.dp)
                     )
                     LazyRow(
@@ -813,41 +802,9 @@ private fun DetailsFormStep(
                                 },
                                 label = { Text(sub) },
                                 colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = ElegantBrown,
-                                    selectedLabelColor = Color.White
+                                    selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary
                                 )
-                            )
-                        }
-                    }
-                }
-
-                // --- DIFICULTAD ---
-                ExposedDropdownMenuBox(
-                    expanded = expandedDifficulty,
-                    onExpandedChange = { expandedDifficulty = !expandedDifficulty },
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
-                ) {
-                    TextField(
-                        readOnly = true,
-                        value = difficulty,
-                        onValueChange = { },
-                        label = { Text("Dificultad") },
-                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedDifficulty) },
-                        modifier = Modifier.menuAnchor().fillMaxWidth(),
-                        colors = minimalistColors
-                    )
-                    ExposedDropdownMenu(
-                        expanded = expandedDifficulty,
-                        onDismissRequest = { expandedDifficulty = false },
-                        modifier = Modifier.background(WhiteCard)
-                    ) {
-                        difficultyOptions.forEach { selectionOption ->
-                            DropdownMenuItem(
-                                text = { Text(selectionOption) },
-                                onClick = {
-                                    onDifficultyChange(selectionOption)
-                                    expandedDifficulty = false
-                                }
                             )
                         }
                     }
@@ -871,12 +828,12 @@ private fun DetailsFormStep(
                         .height(56.dp)
                         .padding(bottom = 8.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = WhiteCard,
-                        contentColor = Color.Black
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        contentColor = MaterialTheme.colorScheme.onSurface
                     ),
                     elevation = ButtonDefaults.buttonElevation(0.dp),
                     shape = RoundedCornerShape(8.dp),
-                    border = BorderStroke(1.dp, DividerColor)
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -885,7 +842,7 @@ private fun DetailsFormStep(
                         Icon(
                             Icons.Filled.CalendarMonth,
                             contentDescription = null,
-                            tint = ElegantBrown
+                            tint = MaterialTheme.colorScheme.primary
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
@@ -896,14 +853,14 @@ private fun DetailsFormStep(
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))
-                Divider(color = DividerColor, modifier = Modifier.padding(bottom = 8.dp))
+                Divider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(bottom = 8.dp))
 
                 if (!isEvent || !isFree) {
                     // --- SECCIÓN DE PRECIO ---
                     Text(
                         "Configuración de Precio",
                         style = MaterialTheme.typography.labelMedium,
-                        color = SecondaryTextColor,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
                     )
 
@@ -953,20 +910,54 @@ private fun DetailsFormStep(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = "Opciones Avanzadas",
+                            text = "Opciones avanzadas",
                             fontWeight = FontWeight.SemiBold,
-                            color = AlmostBlack,
+                            color = MaterialTheme.colorScheme.onSurface,
                             fontSize = 14.sp
                         )
                         Icon(
                             imageVector = if (showAdvancedOptions) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
                             contentDescription = if (showAdvancedOptions) "Ocultar" else "Mostrar",
-                            tint = ElegantBrown
+                            tint = MaterialTheme.colorScheme.primary
                         )
                     }
                 }
 
                 if (showAdvancedOptions) {
+                    if (!isEvent) {
+                        var expandedDifficulty by remember { mutableStateOf(false) }
+                        ExposedDropdownMenuBox(
+                            expanded = expandedDifficulty,
+                            onExpandedChange = { expandedDifficulty = !expandedDifficulty },
+                            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+                        ) {
+                            TextField(
+                                readOnly = true,
+                                value = difficulty,
+                                onValueChange = { },
+                                label = { Text("Dificultad") },
+                                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedDifficulty) },
+                                modifier = Modifier.menuAnchor().fillMaxWidth(),
+                                colors = minimalistColors
+                            )
+                            ExposedDropdownMenu(
+                                expanded = expandedDifficulty,
+                                onDismissRequest = { expandedDifficulty = false },
+                                modifier = Modifier.background(MaterialTheme.colorScheme.surface)
+                            ) {
+                                difficultyOptions.forEach { selectionOption ->
+                                    DropdownMenuItem(
+                                        text = { Text(selectionOption) },
+                                        onClick = {
+                                            onDifficultyChange(selectionOption)
+                                            expandedDifficulty = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+
                     // --- HORARIO OPCIONAL (SOLO INICIO O INICIO Y FIN) ---
                     Row(
                         modifier = Modifier
@@ -978,16 +969,16 @@ private fun DetailsFormStep(
                         Text(
                             "Horario (Opcional)",
                             style = MaterialTheme.typography.labelMedium,
-                            color = SecondaryTextColor
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         if (startTime != null || endTime != null) {
                             TextButton(
                                 onClick = onClearTimeClick,
                                 contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
                             ) {
-                                Icon(Icons.Default.Clear, contentDescription = null, modifier = Modifier.size(16.dp), tint = ElegantBrown)
+                                Icon(Icons.Default.Clear, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
                                 Spacer(Modifier.width(4.dp))
-                                Text("Limpiar", fontSize = 12.sp, color = ElegantBrown)
+                                Text("Limpiar", fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
                             }
                         }
                     }
@@ -1000,18 +991,18 @@ private fun DetailsFormStep(
                             onClick = onStartTimeClick,
                             modifier = Modifier.weight(1f).height(52.dp),
                             shape = RoundedCornerShape(8.dp),
-                            border = BorderStroke(1.dp, DividerColor),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                             colors = ButtonDefaults.outlinedButtonColors(
-                                containerColor = WhiteCard,
-                                contentColor = Color.Black
+                                containerColor = MaterialTheme.colorScheme.surface,
+                                contentColor = MaterialTheme.colorScheme.onSurface
                             )
                         ) {
-                            Icon(Icons.Default.Schedule, contentDescription = null, tint = ElegantBrown, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Default.Schedule, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
                             Text(
                                 text = startTime?.let { "Inicio: $it" } ?: "Hora inicio",
                                 fontSize = 13.sp,
-                                color = if (startTime != null) Color.Black else SecondaryTextColor
+                                color = if (startTime != null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
 
@@ -1019,18 +1010,18 @@ private fun DetailsFormStep(
                             onClick = onEndTimeClick,
                             modifier = Modifier.weight(1f).height(52.dp),
                             shape = RoundedCornerShape(8.dp),
-                            border = BorderStroke(1.dp, if (isTimeRangeValid) DividerColor else MaterialTheme.colorScheme.error),
+                            border = BorderStroke(1.dp, if (isTimeRangeValid) MaterialTheme.colorScheme.outlineVariant else MaterialTheme.colorScheme.error),
                             colors = ButtonDefaults.outlinedButtonColors(
-                                containerColor = WhiteCard,
-                                contentColor = Color.Black
+                                containerColor = MaterialTheme.colorScheme.surface,
+                                contentColor = MaterialTheme.colorScheme.onSurface
                             )
                         ) {
-                            Icon(Icons.Default.Schedule, contentDescription = null, tint = ElegantBrown, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Default.Schedule, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
                             Text(
                                 text = endTime?.let { "Fin: $it" } ?: "Hora fin",
                                 fontSize = 13.sp,
-                                color = if (endTime != null) Color.Black else SecondaryTextColor
+                                color = if (endTime != null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -1046,46 +1037,21 @@ private fun DetailsFormStep(
                         Spacer(modifier = Modifier.height(8.dp))
                     }
 
-                    // --- SECCIÓN DE UBICACIÓN ---
-                    Text(
-                        "Ubicación y Dirección",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = SecondaryTextColor,
-                        modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
+                    TextField(
+                        value = locationName,
+                        onValueChange = { if (it.length <= 150) onLocationNameChange(it) },
+                        label = { Text("Nombre del lugar (opcional)") },
+                        leadingIcon = { Icon(Icons.Filled.Place, contentDescription = null) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp),
+                        colors = minimalistColors,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next)
                     )
-
-                    Button(
-                        onClick = { /* TODO: Aquí iría la lógica para abrir el selector de mapa */ },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(56.dp)
-                            .padding(bottom = 8.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = WhiteCard,
-                            contentColor = Color.Black
-                        ),
-                        elevation = ButtonDefaults.buttonElevation(0.dp),
-                        shape = RoundedCornerShape(8.dp),
-                        border = BorderStroke(1.dp, DividerColor)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(Icons.Filled.Place, contentDescription = null, tint = ElegantBrown)
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = if (locationName.isBlank()) "Elegir ubicación en el mapa" else locationName,
-                                fontWeight = if (locationName.isBlank()) FontWeight.Normal else FontWeight.SemiBold,
-                                color = if (locationName.isBlank()) SecondaryTextColor else Color.Black
-                            )
-                        }
-                    }
 
                     TextField(
                         value = address,
-                        onValueChange = onAddressChange,
-                        label = { Text("Dirección Completa") },
+                        onValueChange = { if (it.length <= 255) onAddressChange(it) },
+                        label = { Text("Dirección (opcional)") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
                         colors = minimalistColors,
@@ -1102,7 +1068,7 @@ private fun DetailsFormStep(
                         Text(
                             "Playlist Spotify (URL)",
                             style = MaterialTheme.typography.labelMedium,
-                            color = SpotifyGreen
+                            color = MaterialTheme.colorScheme.secondary
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         IconButton(
@@ -1112,7 +1078,7 @@ private fun DetailsFormStep(
                             Icon(
                                 imageVector = Icons.Default.Info,
                                 contentDescription = "Información de Spotify",
-                                tint = SpotifyGreen,
+                                tint = MaterialTheme.colorScheme.secondary,
                                 modifier = Modifier.size(16.dp)
                             )
                         }
@@ -1137,17 +1103,17 @@ private fun DetailsFormStep(
                         Spacer(modifier = Modifier.width(8.dp))
                         IconButton(
                             onClick = {
-                                uriHandler.openUri("https://open.spotify.com/playlist")
+                                context.openSpotifyLink("https://open.spotify.com/")
                             },
                             modifier = Modifier
                                 .size(56.dp)
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(SpotifyGreen)
+                                .background(MaterialTheme.colorScheme.secondary)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.PlayArrow,
                                 contentDescription = "Abrir Spotify",
-                                tint = Color.White
+                                tint = MaterialTheme.colorScheme.onSecondary
                             )
                         }
                     }
@@ -1171,16 +1137,17 @@ private fun DetailsFormStep(
                     OutlinedButton(
                         onClick = onBack,
                         enabled = !isPublishing,
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = ElegantBrown),
-                        border = BorderStroke(1.dp, ElegantBrown)
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
                     ) { Text("Anterior") }
 
                     Button(
                         onClick = onSave,
                         enabled = canPublish,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = ElegantBrown,
-                            disabledContainerColor = SecondaryTextColor
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
                         ),
                         elevation = ButtonDefaults.buttonElevation(6.dp)
                     ) {
@@ -1190,7 +1157,6 @@ private fun DetailsFormStep(
                                 isEvent -> "Publicar evento"
                                 else -> "Publicar clase"
                             },
-                            color = Color.White,
                         )
                     }
                 }
@@ -1201,7 +1167,7 @@ private fun DetailsFormStep(
                     onDismissRequest = { showSpotifyInfoDialog = false },
                     title = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Info, contentDescription = "Información", tint = SpotifyGreen)
+                            Icon(Icons.Default.Info, contentDescription = "Información", tint = MaterialTheme.colorScheme.secondary)
                             Spacer(Modifier.width(8.dp))
                             Text("Acerca de la Playlist")
                         }
@@ -1216,7 +1182,7 @@ private fun DetailsFormStep(
                     },
                     confirmButton = {
                         TextButton(onClick = { showSpotifyInfoDialog = false }) {
-                            Text("Entendido", color = ElegantBrown)
+                            Text("Entendido", color = MaterialTheme.colorScheme.primary)
                         }
                     }
                 )

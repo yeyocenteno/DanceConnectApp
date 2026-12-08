@@ -6,6 +6,7 @@ import com.example.danceconnectapp.data.remote.toPublicationResult
 import com.example.danceconnectapp.ui.screens.ClassPublicationForm
 import com.example.danceconnectapp.ui.screens.PublicationType
 import com.example.danceconnectapp.ui.screens.getDaysRemaining
+import com.example.danceconnectapp.ui.screens.scheduledCountdownLabel
 import com.example.danceconnectapp.ui.screens.scheduledDateForDetail
 import com.google.gson.Gson
 import com.google.gson.JsonObject
@@ -41,6 +42,18 @@ class ClassPublicationTest {
     }
 
     @Test
+    fun instructorIsNullWhenBlankAndTrimmedWhenProvided() {
+        for (text in listOf("", "  \t  ")) {
+            val publication = requireNotNull(form.copy(instructor = text).toDanceClass())
+            assertNull(publication.instructorName)
+            assertTrue(publication.asJson().get("instructorName").isJsonNull)
+        }
+
+        val publication = requireNotNull(form.copy(instructor = "  Ana Pérez  ").toDanceClass())
+        assertEquals("Ana Pérez", publication.asJson().get("instructorName").asString)
+    }
+
+    @Test
     fun freeEventClearsPriceEvenIfTheFormStillContainsAnAmount() {
         val publication = requireNotNull(
             form.copy(type = PublicationType.EVENT, isFree = true, price = "150.50").toDanceClass()
@@ -57,6 +70,24 @@ class ClassPublicationTest {
     @Test
     fun eventWithoutDateIsBlocked() {
         assertNull(form.copy(type = PublicationType.EVENT, date = null).toDanceClass())
+    }
+
+    @Test
+    fun eventUsesTheBackendDifficultyWithoutASelection() {
+        for (previousSelection in listOf("", "Avanzado")) {
+            val event = requireNotNull(
+                form.copy(type = PublicationType.EVENT, difficulty = previousSelection).toDanceClass()
+            ).asJson()
+            assertEquals("event", event.get("postType").asString)
+            assertEquals("No aplica", event.get("difficulty").asString)
+        }
+    }
+
+    @Test
+    fun classKeepsTheDifficultySelectedInAdvancedOptions() {
+        val publication = requireNotNull(form.copy(difficulty = "Avanzado").toDanceClass())
+        assertEquals("Avanzado", publication.asJson().get("difficulty").asString)
+        assertNull(form.copy(difficulty = "").toDanceClass())
     }
 
     @Test
@@ -108,6 +139,8 @@ class ClassPublicationTest {
         val scheduled = legacy.copy(eventDate = "2026-12-16T18:00:00+00:00")
 
         assertNull(getDaysRemaining(legacy.scheduledDateForDetail(), today))
+        assertNull(legacy.scheduledCountdownLabel(today))
+        assertEquals("¡Es HOY!", scheduled.scheduledCountdownLabel(today))
         assertEquals(0L, getDaysRemaining(scheduled.scheduledDateForDetail(), today))
         assertEquals(1L, getDaysRemaining(scheduled.scheduledDateForDetail(), today.minusDays(1)))
         assertNull(getDaysRemaining(scheduled.scheduledDateForDetail(), today.plusDays(1)))
@@ -142,7 +175,7 @@ class ClassPublicationTest {
                 "id":"", "title":"Bachata inicial", "style":"Bachata", "difficulty":"Principiante",
                 "date":"2030-07-15", "imageUrl":"https://images.example.invalid/bachata.png",
                 "publisherId":"test-id", "publisherUsername":"test_user", "publisherImageUrl":"",
-                "instructorName":"Instructor Desconocido", "description":"Descripción pendiente.",
+                "instructorName":null, "description":"Descripción pendiente.",
                 "publishDate":"2030-07-10", "time":"18:00", "location":"", "address":"",
                 "capacity":30, "price":null, "currency":"MXN", "discipline":"Danza",
                 "subdiscipline":"Bachata", "startTime":"18:00", "endTime":"19:00",

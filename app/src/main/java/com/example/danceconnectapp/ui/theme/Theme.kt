@@ -1,15 +1,20 @@
 package com.example.danceconnectapp.ui.theme
 
+import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.rememberPlatformOverscrollFactory
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.example.danceconnectapp.R // Asegúrate de importar el archivo R de tu proyecto
+import com.example.danceconnectapp.data.ArtDisciplines
 
 // 1. Define la Familia de Fuentes Inter
 val InterFontFamily = FontFamily(
@@ -48,30 +53,6 @@ val AppTypography = Typography(
     labelSmall = TextStyle(fontFamily = InterFontFamily, fontWeight = FontWeight.Medium, fontSize = 11.sp)
 )
 
-// Colores claros
-private val LightColorScheme = lightColorScheme(
-    primary = Color(0xFF6200EE),
-    onPrimary = Color.White,
-    secondary = Color(0xFF03DAC5),
-    onSecondary = Color.Black,
-    background = Color(0xFFF5F5F5),
-    onBackground = Color.Black,
-    surface = Color.White,
-    onSurface = Color.Black
-)
-
-// Colores oscuros
-private val DarkColorScheme = darkColorScheme(
-    primary = Color(0xFFBB86FC),
-    onPrimary = Color.Black,
-    secondary = Color(0xFF03DAC5),
-    onSecondary = Color.Black,
-    background = Color(0xFF121212),
-    onBackground = Color.White,
-    surface = Color(0xFF1E1E1E),
-    onSurface = Color.White
-)
-
 @Composable
 fun DanceConnectTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -81,8 +62,16 @@ fun DanceConnectTheme(
 
     MaterialTheme(
         colorScheme = colors,
-        typography = AppTypography, // usa Typography default o define la tuya
-        shapes = Shapes(),         // usa Shapes default o define la tuya
-        content = content
-    )
+        typography = AppTypography,
+    ) {
+        val overscroll = rememberPlatformOverscrollFactory(glowColor = colors.onSurfaceVariant.copy(alpha = 0.24f))
+        CompositionLocalProvider(LocalOverscrollFactory provides overscroll, content = content)
+    }
+}
+
+@Composable
+internal fun disciplineAccent(name: String?): Color {
+    val colors = MaterialTheme.colorScheme
+    val discipline = ArtDisciplines.findByName(name) ?: return colors.primary
+    return if (colors.surface.luminance() < 0.5f) discipline.darkAccent else discipline.lightAccent
 }

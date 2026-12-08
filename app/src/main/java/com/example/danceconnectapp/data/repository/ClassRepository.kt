@@ -37,6 +37,14 @@ class ClassRepository(
         }
     }
 
+    suspend fun getEvents(onlyFree: Boolean): Result<List<DanceClass>> = try {
+        Result.success(api.fetchEvents(onlyFree))
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (failure: Exception) {
+        Result.failure(failure)
+    }
+
     suspend fun saveClass(newClass: DanceClass): Result<DanceClass> {
         return try {
             api.saveClass(newClass.toClassPostBody()).toPublicationResult()
@@ -57,3 +65,7 @@ class ClassRepository(
         }
     }
 }
+
+internal suspend fun ApiService.fetchEvents(onlyFree: Boolean): List<DanceClass> =
+    getAllClasses(type = "event", free = true.takeIf { onlyFree })
+        .filter { it.isEvent && !it.id.isNullOrBlank() && (!onlyFree || it.isComplimentary) }

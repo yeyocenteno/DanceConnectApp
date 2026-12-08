@@ -11,11 +11,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -25,14 +23,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.danceconnectapp.R // Asegúrate de que esta importación sea correcta
 
-// Color de fondo minimalista (simulando el color del splash)
-val LightBackgroundColor = Color(0xFFF0F0F0)
-
 // --- Botón de Google Modificado ---
 @Composable
 fun GoogleLoginButton(onClick: () -> Unit) {
-    val buttonColor = Color.White
-    val contentColor = Color(0xFF555555)
+    val buttonColor = MaterialTheme.colorScheme.surface
+    val contentColor = MaterialTheme.colorScheme.onSurfaceVariant
 
     Card(
         shape = RoundedCornerShape(24.dp),
@@ -82,14 +77,14 @@ fun GuestLoginButton(onClick: () -> Unit) {
             .padding(top = 8.dp),
         colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.Transparent),
         border = ButtonDefaults.outlinedButtonBorder().copy(
-            brush = androidx.compose.ui.graphics.SolidColor(Color.Black),
+            brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.onSurface),
             width = 1.dp
         ),
         contentPadding = PaddingValues(0.dp)
     ) {
         Text(
             text = "Ingresar como Invitado",
-            color = Color.Black,
+            color = MaterialTheme.colorScheme.onSurface,
             fontWeight = FontWeight.Medium,
             // 💡 Tipografía más pequeña
             fontSize = 15.sp
@@ -115,8 +110,6 @@ fun LoginScreen(
 
     val alpha = remember { Animatable(0f) }
 
-    GoogleLoginButton(onClick = onGoogleSignIn) // Llama a la función sin parámetros
-
     LaunchedEffect(Unit) {
         alpha.animateTo(1f, animationSpec = tween(1000))
     }
@@ -124,7 +117,7 @@ fun LoginScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(LightBackgroundColor)
+            .background(MaterialTheme.colorScheme.background)
             .padding(horizontal = 24.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -138,7 +131,7 @@ fun LoginScreen(
                 // 💡 Tipografía más pequeña
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Light,
-                color = Color(0xFF6A6A6A),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -150,16 +143,7 @@ fun LoginScreen(
 
             Spacer(modifier = Modifier.height(32.dp))
 
-            // Logo
-            Image(
-                painter = painterResource(id = R.drawable.logo_prueba),
-                contentDescription = "Logo de DanceConnect",
-                // 💡 Ligeramente más grande
-                modifier = Modifier
-                    .size(200.dp)
-                    .clip(RoundedCornerShape(20.dp)),
-                contentScale = ContentScale.Fit
-            )
+            DanceConnectLogo(size = 200.dp)
 
             Spacer(modifier = Modifier.height(64.dp))
 
@@ -183,7 +167,7 @@ fun LoginScreen(
                 text = "¿No tienes cuenta? Regístrate",
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold, // Negritas
-                color = Color.Black,
+                color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .fillMaxWidth()

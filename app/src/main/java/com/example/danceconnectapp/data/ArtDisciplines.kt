@@ -5,7 +5,8 @@ import androidx.compose.ui.graphics.Color
 data class ArtDiscipline(
     val id: String,
     val name: String,
-    val color: Color,
+    val lightAccent: Color,
+    val darkAccent: Color,
     val subdisciplines: List<String>
 )
 
@@ -15,13 +16,15 @@ object ArtDisciplines {
         ArtDiscipline(
             id = "dance",
             name = "Danza",
-            color = Color(0xFF7B61FF), // Morado vibrante
+            lightAccent = Color(0xFF5144B2),
+            darkAccent = Color(0xFFBEC2FF),
             subdisciplines = DanceStyles.all
         ),
         ArtDiscipline(
             id = "music",
             name = "Música",
-            color = Color(0xFF00A896), // Verde esmeralda
+            lightAccent = Color(0xFF08685F),
+            darkAccent = Color(0xFF83D8C6),
             subdisciplines = listOf(
                 "Producción Musical",
                 "Piano / Teclado",
@@ -37,7 +40,8 @@ object ArtDisciplines {
         ArtDiscipline(
             id = "singing",
             name = "Canto y Voz",
-            color = Color(0xFFE05A47), // Coral / Terracota
+            lightAccent = Color(0xFF96345D),
+            darkAccent = Color(0xFFF4AACB),
             subdisciplines = listOf(
                 "Técnica Vocal",
                 "Canto Pop / R&B",
@@ -50,7 +54,8 @@ object ArtDisciplines {
         ArtDiscipline(
             id = "theater",
             name = "Teatro y Actuación",
-            color = Color(0xFFD9822B), // Ámbar cálido
+            lightAccent = Color(0xFF78449C),
+            darkAccent = Color(0xFFDEB3F4),
             subdisciplines = listOf(
                 "Actuación Teatral",
                 "Actuación frente a Cámara",
@@ -64,7 +69,8 @@ object ArtDisciplines {
         ArtDiscipline(
             id = "plastic_arts",
             name = "Artes Plásticas",
-            color = Color(0xFF2B7A78), // Azul petróleo
+            lightAccent = Color(0xFF176287),
+            darkAccent = Color(0xFF9BD5F4),
             subdisciplines = listOf(
                 "Pintura (Óleo / Acrílico / Acuarela)",
                 "Dibujo e Ilustración",
@@ -78,7 +84,8 @@ object ArtDisciplines {
         ArtDiscipline(
             id = "audiovisual",
             name = "Fotografía y Audiovisual",
-            color = Color(0xFF3A6EA5), // Azul acero
+            lightAccent = Color(0xFF335B85),
+            darkAccent = Color(0xFFA9CFFF),
             subdisciplines = listOf(
                 "Fotografía de Retrato",
                 "Fotografía Escénica / Eventos",
@@ -91,7 +98,8 @@ object ArtDisciplines {
         ArtDiscipline(
             id = "circus_movement",
             name = "Artes Circenses",
-            color = Color(0xFFC04ABC), // Magenta artístico
+            lightAccent = Color(0xFF713884),
+            darkAccent = Color(0xFFE3ACF5),
             subdisciplines = listOf(
                 "Acrobacia de Piso",
                 "Danza Aérea / Telas",

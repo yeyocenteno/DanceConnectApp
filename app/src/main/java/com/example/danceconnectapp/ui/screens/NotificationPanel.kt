@@ -23,12 +23,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 // Importa tus colores personalizados
-import com.example.danceconnectapp.ui.theme.PrimaryIconColor
-import com.example.danceconnectapp.ui.theme.SecondaryTextColor
-import com.example.danceconnectapp.ui.theme.UnreadNotificationBackground
-import com.example.danceconnectapp.ui.theme.DividerColor
-import com.example.danceconnectapp.ui.theme.ElegantBrown
-import com.example.danceconnectapp.ui.theme.WhiteCard
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
@@ -57,7 +51,7 @@ fun NotificationPanel(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.4f))
+                    .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.4f))
                     .clickable { onClose() } // Cierra al tocar fuera
             )
         }
@@ -76,7 +70,7 @@ fun NotificationPanel(
                     .fillMaxWidth(0.80f)
                     .align(Alignment.CenterEnd)
                     .clickable(enabled = false) {},
-                drawerContainerColor = WhiteCard,
+                drawerContainerColor = MaterialTheme.colorScheme.surface,
                 // ⭐ 2. BORDES REDONDEADOS: Aplicamos un shape con bordes redondeados solo a la izquierda
                 drawerShape = RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp)
             ) {
@@ -97,7 +91,7 @@ fun NotificationPanel(
                                 Icon(
                                     Icons.AutoMirrored.Filled.ArrowBack,
                                     contentDescription = "Cerrar Notificaciones",
-                                    tint = ElegantBrown
+                                    tint = MaterialTheme.colorScheme.primary
                                 )
                             }
                             Spacer(Modifier.width(8.dp))
@@ -108,7 +102,7 @@ fun NotificationPanel(
                                     fontSize = 16.sp, // Texto más pequeño que titleLarge (22.sp)
                                     fontWeight = FontWeight.SemiBold
                                 ),
-                                color = Color.Black
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
@@ -132,7 +126,7 @@ fun NotificationPanel(
                             }
                             items(newNotifications) { notification ->
                                 NotificationItemView(notification, isInsideModal = true)
-                                Divider(color = DividerColor, thickness = 0.5.dp, modifier = Modifier.padding(horizontal = 0.dp))
+                                Divider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 0.5.dp, modifier = Modifier.padding(horizontal = 0.dp))
                             }
                         }
 
@@ -142,7 +136,7 @@ fun NotificationPanel(
                             }
                             items(oldNotifications) { notification ->
                                 NotificationItemView(notification, isInsideModal = true)
-                                Divider(color = DividerColor, thickness = 0.5.dp, modifier = Modifier.padding(horizontal = 0.dp))
+                                Divider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 0.5.dp, modifier = Modifier.padding(horizontal = 0.dp))
                             }
                         }
 
@@ -151,7 +145,7 @@ fun NotificationPanel(
                                 Box(modifier = Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
                                     Text(
                                         "No tienes notificaciones",
-                                        color = SecondaryTextColor,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         fontSize = 16.sp
                                     )
                                 }
@@ -168,7 +162,7 @@ fun NotificationPanel(
 @Composable
 fun SectionHeader(text: String) {
     Surface(
-        color = WhiteCard, // Fondo gris claro, como el área de chips de filtro
+        color = MaterialTheme.colorScheme.surface, // Fondo gris claro, como el área de chips de filtro
         modifier = Modifier
             .fillMaxWidth()
             // Se usa el clip para asegurar que el sticky header no rompa los bordes redondeados
@@ -179,7 +173,7 @@ fun SectionHeader(text: String) {
             text = text.uppercase(),
             fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
-            color = ElegantBrown,
+            color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(horizontal = 0.dp, vertical = 8.dp)
         )
     }
@@ -191,14 +185,14 @@ fun NotificationItemView(notification: AppNotification, isInsideModal: Boolean) 
     // ... (Mismo código interior)
 
     val icon = Icons.Default.Notifications
-    val iconTint = PrimaryIconColor
+    val bodyColor = if (notification.isRead) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onPrimaryContainer
 
     val formatter = DateTimeFormatter.ofPattern("dd MMM, HH:mm")
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(if (!notification.isRead) UnreadNotificationBackground else Color.White)
+            .background(if (!notification.isRead) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface)
             .clickable { /* Lógica para marcar como leída o abrir detalle */ }
             // ⭐ Eliminamos el padding horizontal de 16.dp aquí ya que el Column padre ya lo tiene
             .padding(vertical = 12.dp, horizontal = 0.dp),
@@ -208,7 +202,7 @@ fun NotificationItemView(notification: AppNotification, isInsideModal: Boolean) 
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = iconTint,
+            tint = bodyColor,
             modifier = Modifier.size(20.dp)
                 .padding(end = 4.dp)
         )
@@ -219,20 +213,20 @@ fun NotificationItemView(notification: AppNotification, isInsideModal: Boolean) 
                 text = notification.title,
                 fontWeight = if (!notification.isRead) FontWeight.ExtraBold else FontWeight.Bold,
                 fontSize = 15.sp,
-                color = if (!notification.isRead) ElegantBrown else Color.Black
+                color = if (notification.isRead) MaterialTheme.colorScheme.onSurface else bodyColor
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = notification.message,
                 fontSize = 13.sp,
-                color = SecondaryTextColor,
+                color = bodyColor,
                 lineHeight = 18.sp
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = notification.date.format(formatter),
                 fontSize = 11.sp,
-                color = SecondaryTextColor
+                color = bodyColor
             )
         }
     }

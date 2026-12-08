@@ -43,7 +43,10 @@ interface ApiService {
 
     // Obtener todas las clases
     @GET("classes")
-    suspend fun getAllClasses(): List<DanceClass>
+    suspend fun getAllClasses(
+        @Query("type") type: String? = null,
+        @Query("free") free: Boolean? = null,
+    ): List<DanceClass>
 
     // Crear/Guardar una nueva clase
     @POST("classes")

@@ -2,11 +2,14 @@ package com.example.danceconnectapp
 
 import android.os.Bundle
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
-import com.example.danceconnectapp.data.local.UserPrefs
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.Modifier
+import androidx.core.view.WindowCompat
 import com.example.danceconnectapp.ui.navegation.AppNavigation
 import com.example.danceconnectapp.ui.theme.DanceConnectTheme
 
@@ -15,8 +18,20 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
 
         setContent {
-            DanceConnectTheme {
-                AppNavigation()  // <-- Aquí se llama a la función de navegación
+            val darkTheme = isSystemInDarkTheme()
+            SideEffect {
+                val bars = WindowCompat.getInsetsController(window, window.decorView)
+                bars.isAppearanceLightStatusBars = !darkTheme
+                bars.isAppearanceLightNavigationBars = !darkTheme
+            }
+            DanceConnectTheme(darkTheme = darkTheme) {
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.background,
+                    contentColor = MaterialTheme.colorScheme.onBackground,
+                ) {
+                    AppNavigation()
+                }
             }
         }
     }

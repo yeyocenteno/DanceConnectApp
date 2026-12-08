@@ -23,7 +23,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
-import com.example.danceconnectapp.ui.theme.ElegantBrown
 import com.example.danceconnectapp.ui.viewmodel.UserSearchViewModel // 🚨 ASUME este ViewModel
 import com.example.danceconnectapp.ui.viewmodel.UserSearchViewModelFactory // 🚨 ASUME este Factory
 
@@ -59,7 +58,7 @@ fun UserSearchScreen(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
             )
         }
     ) { paddingValues ->
@@ -67,20 +66,20 @@ fun UserSearchScreen(
             modifier = Modifier
                 .padding(paddingValues)
                 .fillMaxSize()
-                .background(Color.White)
+                .background(MaterialTheme.colorScheme.surface)
         ) {
             // --- Campo de Búsqueda ---
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = viewModel::setSearchQuery, // Llama al ViewModel para actualizar y buscar
-                placeholder = { Text("Introduce @username", color = Color.Gray) },
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = ElegantBrown) },
+                placeholder = { Text("Introduce @username", color = MaterialTheme.colorScheme.onSurfaceVariant) },
+                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
                 singleLine = true,
                 shape = RoundedCornerShape(28.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = ElegantBrown,
-                    unfocusedBorderColor = Color.LightGray,
-                    cursorColor = ElegantBrown
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                    cursorColor = MaterialTheme.colorScheme.primary
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -91,7 +90,7 @@ fun UserSearchScreen(
             if (isLoading) {
                 LinearProgressIndicator(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                    color = ElegantBrown
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
 
@@ -107,7 +106,7 @@ fun UserSearchScreen(
                     item {
                         /*Text(
                             text = "No se encontraron usuarios con el username: '$searchQuery'",
-                            color = Color.Gray,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(vertical = 24.dp).fillMaxWidth(),
                             textAlign = Alignment.Center
                         )*/
@@ -153,7 +152,7 @@ fun UserSearchItem(user: SearchUser, onClick: () -> Unit) {
             modifier = Modifier
                 .size(48.dp)
                 .clip(CircleShape)
-                .background(ElegantBrown.copy(alpha = 0.2f)) // Fondo en caso de no tener imagen
+                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)) // Fondo en caso de no tener imagen
         )
         Spacer(modifier = Modifier.width(16.dp))
         // Username
@@ -161,15 +160,15 @@ fun UserSearchItem(user: SearchUser, onClick: () -> Unit) {
             text = "@${user.username}",
             fontWeight = FontWeight.Bold,
             fontSize = 18.sp,
-            color = Color.Black
+            color = MaterialTheme.colorScheme.onSurface
         )
         Spacer(modifier = Modifier.weight(1f))
         // Icono de navegación
         Icon(
             Icons.Filled.KeyboardArrowRight,
             contentDescription = "Ver perfil",
-            tint = Color.Gray
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
-    Divider(modifier = Modifier.padding(start = 64.dp), color = Color.LightGray)
+    Divider(modifier = Modifier.padding(start = 64.dp), color = MaterialTheme.colorScheme.outlineVariant)
 }

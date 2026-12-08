@@ -42,4 +42,7 @@ data class DanceClass(
     val isFree: Boolean = false,
     val eventDate: String? = null,
     val free: Boolean? = null,
-)
+) {
+    val isEvent: Boolean get() = postType == "event"
+    val isComplimentary: Boolean get() = isFree || free == true || price == 0.0
+}

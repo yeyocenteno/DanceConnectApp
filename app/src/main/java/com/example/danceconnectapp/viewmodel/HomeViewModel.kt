@@ -11,10 +11,19 @@ import com.example.danceconnectapp.data.repository.ClassRepository
 import com.example.danceconnectapp.data.repository.FavoritesRepository
 import com.example.danceconnectapp.data.repository.ProfileRepository
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import android.util.Log
 import com.example.danceconnectapp.ui.screens.UserProfile
+
+internal data class EventFeed(
+    val publications: List<DanceClass> = emptyList(),
+    val onlyFree: Boolean = false,
+    val isLoading: Boolean = true,
+    val hasError: Boolean = false,
+)
 
 class HomeViewModel(
     private val repository: ClassRepository,
@@ -29,6 +38,10 @@ class HomeViewModel(
     // Estados de carga
     var isLoading = androidx.compose.runtime.mutableStateOf(false)
     var error = androidx.compose.runtime.mutableStateOf<String?>(null)
+
+    internal var eventFeed by mutableStateOf(EventFeed())
+        private set
+    private var eventLoad: Job? = null
 
     var user = mutableStateOf<UserProfile?>(null)
         private set
@@ -155,6 +168,20 @@ class HomeViewModel(
         }
     }
 
+    internal fun loadEvents(onlyFree: Boolean) {
+        eventLoad?.cancel()
+        val request = EventFeed(onlyFree = onlyFree)
+        eventFeed = request
+        eventLoad = viewModelScope.launch {
+            val result = repository.getEvents(onlyFree)
+            ensureActive()
+            eventFeed = result.fold(
+                onSuccess = { request.copy(publications = it, isLoading = false) },
+                onFailure = { request.copy(isLoading = false, hasError = true) },
+            )
+        }
+    }
+
     var isPublishing by mutableStateOf(false)
         private set
 
@@ -209,6 +236,8 @@ class HomeViewModel(
                     // Borrado exitoso en el backend.
                     // 1. Eliminar de la lista observable localmente.
                     classes.removeAll { it.id == classId }
+                    eventFeed = eventFeed.copy(publications = eventFeed.publications.filterNot { it.id == classId })
+                    if (eventLoad?.isActive == true) loadEvents(eventFeed.onlyFree)
 
                     // 2. Eliminar de la lista de favoritos si estaba.
                     if (favoriteClassIds.value.contains(classId)) {
