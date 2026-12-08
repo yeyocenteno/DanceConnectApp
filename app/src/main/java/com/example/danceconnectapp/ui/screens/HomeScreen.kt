@@ -41,6 +41,7 @@ import androidx.compose.material.pullrefresh.pullRefresh
 import androidx.compose.material.pullrefresh.rememberPullRefreshState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -62,7 +63,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
-import coil.compose.rememberAsyncImagePainter
 import com.example.danceconnectapp.R
 import com.example.danceconnectapp.data.ArtDisciplines
 import com.example.danceconnectapp.data.local.UserPrefs
@@ -121,7 +121,13 @@ fun HomeScreen(
     onLogoutClick: () -> Unit,
     onSearchUsersClick: () -> Unit
 ) {
-    if (isLoading) {
+    var selectedFeedTab by rememberSaveable { mutableIntStateOf(0) }
+    var onlyFreeEvents by rememberSaveable { mutableStateOf(false) }
+    val showEvents = selectedFeedTab == 2
+    val events = homeViewModel.eventFeed
+    val eventsLoading = events.isLoading || events.onlyFree != onlyFreeEvents
+
+    if (isLoading && !showEvents) {
         Box(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center
@@ -135,8 +141,9 @@ fun HomeScreen(
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
-    // 0 = Explorar, 1 = Para ti
-    var selectedFeedTab by remember { mutableIntStateOf(0) }
+    LaunchedEffect(showEvents, onlyFreeEvents) {
+        if (showEvents) homeViewModel.loadEvents(onlyFreeEvents)
+    }
 
     // Hasta 2 disciplinas favoritas del usuario
     val favoriteDisciplines = remember(user?.favoriteStyles) {
@@ -164,6 +171,7 @@ fun HomeScreen(
     var showBottomSheet by remember { mutableStateOf(false) }
 
     val gridState = rememberLazyStaggeredGridState()
+    val eventGridState = key(onlyFreeEvents) { rememberLazyStaggeredGridState() }
     val isTopBarVisible by remember { mutableStateOf(true) }
 
     val calendar = Calendar.getInstance()
@@ -184,8 +192,10 @@ fun HomeScreen(
     }
 
     val pullRefreshState = rememberPullRefreshState(
-        refreshing = isLoading,
-        onRefresh = { homeViewModel.loadClasses() }
+        refreshing = if (showEvents) eventsLoading else isLoading,
+        onRefresh = {
+            if (showEvents) homeViewModel.loadEvents(onlyFreeEvents) else homeViewModel.loadClasses()
+        }
     )
 
     val prefs = remember(context) { UserPrefs(context) }
@@ -206,9 +216,12 @@ fun HomeScreen(
         favoriteDisciplines,
         selectedFilterDiscipline,
         selectedFilterDifficulty,
-        selectedDateFilter
+        selectedDateFilter,
+        events,
     ) {
-        if (selectedFeedTab == 0) {
+        if (showEvents) {
+            events.publications
+        } else if (selectedFeedTab == 0) {
             classes.filter { danceClass ->
                 val effectiveDiscipline = resolveEffectiveDiscipline(danceClass)
                 val disciplineMatch =
@@ -643,7 +656,7 @@ fun HomeScreen(
                             .background(Color(0xFFF5F5F5))
                             .padding(padding)
                     ) {
-                        // --- PESTAÑAS EXPLORAR / PARA TI ---
+                        // --- PESTAÑAS DEL FEED ---
                         Surface(
                             color = Color.White,
                             shadowElevation = 2.dp,
@@ -653,10 +666,10 @@ fun HomeScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(horizontal = 16.dp, vertical = 6.dp),
-                                horizontalArrangement = Arrangement.spacedBy(24.dp),
+                                horizontalArrangement = Arrangement.spacedBy(16.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                listOf("Explorar", "Para ti").forEachIndexed { index, tabTitle ->
+                                listOf("Explorar", "Para ti", "Eventos").forEachIndexed { index, tabTitle ->
                                     val isSelected = selectedFeedTab == index
                                     Column(
                                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -688,9 +701,9 @@ fun HomeScreen(
                                 }
 
                                 if (selectedFeedTab == 1 && favoriteDisciplines.isNotEmpty()) {
-                                    Spacer(modifier = Modifier.weight(1f))
                                     Text(
                                         text = favoriteDisciplines.joinToString(" · "),
+                                        modifier = Modifier.weight(1f),
                                         fontSize = 11.sp,
                                         color = Color.Gray,
                                         maxLines = 1
@@ -699,7 +712,31 @@ fun HomeScreen(
                             }
                         }
 
-                        if (selectedFeedTab == 1 && favoriteDisciplines.isEmpty()) {
+                        if (showEvents) {
+                            FilterChip(
+                                selected = onlyFreeEvents,
+                                onClick = { onlyFreeEvents = !onlyFreeEvents },
+                                label = { Text("Solo gratuitos") },
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                            )
+                        }
+
+                        if (showEvents && eventsLoading) {
+                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                CircularProgressIndicator(color = ElegantBrown)
+                            }
+                        } else if (showEvents && events.hasError) {
+                            Column(
+                                Modifier.fillMaxSize().padding(24.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center,
+                            ) {
+                                Text("No se pudieron cargar los eventos.")
+                                TextButton(onClick = { homeViewModel.loadEvents(onlyFreeEvents) }) {
+                                    Text("Reintentar")
+                                }
+                            }
+                        } else if (selectedFeedTab == 1 && favoriteDisciplines.isEmpty()) {
                             Column(
                                 modifier = Modifier
                                     .fillMaxSize()
@@ -743,10 +780,11 @@ fun HomeScreen(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    text = if (selectedFeedTab == 1) {
-                                        "Aún no hay publicaciones para tus disciplinas elegidas."
-                                    } else {
-                                        "No hay clases que coincidan con los filtros."
+                                    text = when {
+                                        showEvents && onlyFreeEvents -> "No hay eventos gratuitos."
+                                        showEvents -> "No hay eventos publicados."
+                                        selectedFeedTab == 1 -> "Aún no hay publicaciones para tus disciplinas elegidas."
+                                        else -> "No hay clases que coincidan con los filtros."
                                     },
                                     fontSize = 14.sp,
                                     color = Color.Gray,
@@ -755,7 +793,7 @@ fun HomeScreen(
                             }
                         } else {
                             LazyVerticalStaggeredGrid(
-                                state = gridState,
+                                state = if (showEvents) eventGridState else gridState,
                                 columns = StaggeredGridCells.Fixed(2),
                                 modifier = Modifier.fillMaxSize(),
                                 contentPadding = PaddingValues(12.dp),
@@ -771,13 +809,7 @@ fun HomeScreen(
                                     val resolvedSubdiscipline = danceClass.subdiscipline?.takeIf { it.isNotBlank() }
                                     val disciplineColor = ArtDisciplines.findByName(resolvedDiscipline)?.color ?: ElegantBrown
 
-                                    val formattedSchedule = when {
-                                        !danceClass.startTime.isNullOrBlank() && !danceClass.endTime.isNullOrBlank() ->
-                                            "${danceClass.startTime} – ${danceClass.endTime}"
-                                        !danceClass.startTime.isNullOrBlank() ->
-                                            "Inicio ${danceClass.startTime}"
-                                        else -> null
-                                    }
+                                    val formattedSchedule = danceClass.scheduleLabel()
 
                                     Box(modifier = Modifier.fillMaxWidth()) {
                                         Card(
@@ -799,29 +831,13 @@ fun HomeScreen(
                                                 modifier = Modifier.fillMaxWidth(),
                                                 horizontalAlignment = Alignment.Start
                                             ) {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .height(160.dp)
-                                                        .background(disciplineColor.copy(alpha = 0.08f)),
-                                                    contentAlignment = Alignment.Center
-                                                ) {
-                                                    Icon(
-                                                        imageVector = disciplineMinimalIcon(resolvedDiscipline),
-                                                        contentDescription = resolvedDiscipline,
-                                                        tint = disciplineColor.copy(alpha = 0.75f),
-                                                        modifier = Modifier.size(44.dp)
-                                                    )
-
-                                                    if (!danceClass.imageUrl.isNullOrBlank()) {
-                                                        Image(
-                                                            painter = rememberAsyncImagePainter(danceClass.imageUrl),
-                                                            contentDescription = danceClass.title,
-                                                            modifier = Modifier.fillMaxSize(),
-                                                            contentScale = ContentScale.Crop
-                                                        )
-                                                    }
-                                                }
+                                                PublicationImage(
+                                                    imageUrl = danceClass.imageUrl,
+                                                    contentDescription = danceClass.title,
+                                                    modifier = Modifier.fillMaxWidth().height(160.dp),
+                                                    placeholderIcon = disciplineMinimalIcon(resolvedDiscipline),
+                                                    accent = disciplineColor,
+                                                )
 
                                                 Column(
                                                     modifier = Modifier
@@ -882,6 +898,16 @@ fun HomeScreen(
                                                         )
                                                     }
 
+                                                    if (danceClass.isEvent) {
+                                                        Text("Evento", color = ElegantBrown, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                                        danceClass.scheduledDateForDetail()?.let { day ->
+                                                            Text(formatReadableDate(day), color = Color.DarkGray, fontSize = 12.sp)
+                                                        }
+                                                        danceClass.priceLabel()?.let { price ->
+                                                            Text(price, color = ElegantBrown, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                                        }
+                                                    }
+
                                                     if (formattedSchedule != null) {
                                                         Spacer(modifier = Modifier.height(6.dp))
                                                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -940,11 +966,13 @@ fun HomeScreen(
                     }
                 }
 
-                PullRefreshIndicator(
-                    refreshing = isLoading,
-                    state = pullRefreshState,
-                    modifier = Modifier.align(Alignment.TopCenter)
-                )
+                if (!showEvents) {
+                    PullRefreshIndicator(
+                        refreshing = isLoading,
+                        state = pullRefreshState,
+                        modifier = Modifier.align(Alignment.TopCenter)
+                    )
+                }
 
                 if (showBottomSheet && selectedClass != null) {
                     selectedClass?.let { danceClass ->

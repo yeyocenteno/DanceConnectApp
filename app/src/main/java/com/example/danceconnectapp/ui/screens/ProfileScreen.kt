@@ -454,15 +454,12 @@ fun UserClassesGrid(
             items = classes,
             key = { it.id ?: it.title ?: "id_desconocido" }
         ) { clase ->
-            Image(
-                painter = rememberAsyncImagePainter(
-                    model = clase.imageUrl ?: ""
-                ),
+            PublicationImage(
+                imageUrl = clase.imageUrl,
                 contentDescription = "Clase: ${clase.title ?: "Sin nombre"}",
                 modifier = Modifier
                     .aspectRatio(1f)
-                    .clickable { onClassClick(clase) }
-                    .background(Color.LightGray),
+                    .clickable { onClassClick(clase) },
                 contentScale = ContentScale.Crop
             )
         }

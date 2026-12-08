@@ -1,6 +1,5 @@
 package com.example.danceconnectapp.ui.screens
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,7 +42,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import coil.compose.rememberAsyncImagePainter
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -186,8 +184,8 @@ fun FavoriteClassCard(danceClass: DanceClass, onClick: () -> Unit) {
     ) {
         Column {
             // Imagen de la clase
-            Image(
-                painter = rememberAsyncImagePainter(danceClass.imageUrl),
+            PublicationImage(
+                imageUrl = danceClass.imageUrl,
                 contentDescription = danceClass.title,
                 modifier = Modifier
                     .fillMaxWidth()

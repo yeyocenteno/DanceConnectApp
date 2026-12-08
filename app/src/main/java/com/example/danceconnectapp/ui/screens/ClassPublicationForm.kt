@@ -62,7 +62,9 @@ internal data class ClassPublicationForm(
             difficulty = difficulty,
             date = selectedDate.toString(),
             imageUrl = imageUrl,
-            instructorName = instructor.ifBlank { "Instructor Desconocido" },
+            // Cuando el backend soporte menciones, sugerir cuentas al escribir @ y vincular su ID estable.
+            // Conservar instructorName como respaldo de texto libre.
+            instructorName = instructor.trim().ifEmpty { null },
             description = description.ifBlank { "Descripción pendiente." },
             spotifyPlaylistUrl = spotifyUrl.ifBlank { null },
             publishDate = publishDate.toString(),

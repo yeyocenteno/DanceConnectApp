@@ -1,5 +1,6 @@
 package com.example.danceconnectapp.ui.screens
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.util.Log
@@ -26,6 +27,7 @@ import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.SignalCellularAlt
@@ -74,10 +76,18 @@ internal fun getDaysRemaining(dateString: String?, today: LocalDate = LocalDate.
     }
 }
 
-private fun formatReadableDate(isoDate: String): String {
+internal fun DanceClass.scheduledCountdownLabel(today: LocalDate = LocalDate.now()): String? =
+    when (val daysRemaining = getDaysRemaining(scheduledDateForDetail(), today)) {
+        null -> null
+        0L -> "¡Es HOY!"
+        1L -> "Mañana"
+        else -> "Faltan $daysRemaining días"
+    }
+
+internal fun formatReadableDate(isoDate: String): String {
     return try {
         val parsed = LocalDate.parse(isoDate, DateTimeFormatter.ISO_LOCAL_DATE)
-        val formatter = DateTimeFormatter.ofPattern("EEEE, dd MMM yyyy", Locale("es", "ES"))
+        val formatter = DateTimeFormatter.ofPattern("EEEE, dd MMM yyyy", Locale.forLanguageTag("es-MX"))
         parsed.format(formatter).replaceFirstChar { it.uppercase() }
     } catch (e: Exception) {
         isoDate
@@ -103,7 +113,6 @@ fun ClassDetailContent(
     val context = LocalContext.current
     val currentUserId by viewModel.currentUserId.collectAsState()
     val scheduledDate = danceClass.scheduledDateForDetail()
-    val daysRemaining: Long? = getDaysRemaining(scheduledDate)
     val dateText = scheduledDate?.let(::formatReadableDate)
         ?: danceClass.publishDate?.takeIf { it.isNotBlank() }?.let {
             "Publicado el ${formatReadableDate(it)}"
@@ -114,7 +123,9 @@ fun ClassDetailContent(
         Toast.makeText(context, "Función disponible próximamente", Toast.LENGTH_SHORT).show()
     }
 
-    var showFullScreenImage by remember { mutableStateOf(false) }
+    val remoteImage = remember(danceClass.imageUrl) { remotePublicationImageUrl(danceClass.imageUrl) }
+    var showFullScreenImage by remember(remoteImage) { mutableStateOf(false) }
+    val playlist = danceClass.playlistLink()
 
     // Resolución de disciplina, subdisciplina y color sutil
     val resolvedDiscipline = danceClass.discipline?.takeIf { it.isNotBlank() }
@@ -123,21 +134,8 @@ fun ClassDetailContent(
     val resolvedSubdiscipline = danceClass.subdiscipline?.takeIf { it.isNotBlank() }
     val subtleDisciplineColor = ArtDisciplines.findByName(danceClass.discipline)?.color ?: ElegantBrown
 
-    // Resolución de horario opcional
-    val scheduleText = when {
-        !danceClass.startTime.isNullOrBlank() && !danceClass.endTime.isNullOrBlank() ->
-            "${danceClass.startTime} – ${danceClass.endTime}"
-        !danceClass.startTime.isNullOrBlank() ->
-            "Inicia a las ${danceClass.startTime}"
-        else -> null
-    }
-
-    val daysBadgeText = when (daysRemaining) {
-        null -> null
-        0L -> "¡Es HOY!"
-        1L -> "Mañana"
-        else -> "Faltan $daysRemaining días"
-    }
+    val scheduleText = danceClass.scheduleLabel()
+    val daysBadgeText = danceClass.scheduledCountdownLabel()
 
     Column(
         modifier = Modifier
@@ -150,13 +148,13 @@ fun ClassDetailContent(
             modifier = Modifier
                 .height(260.dp)
                 .fillMaxWidth()
-                .clickable { showFullScreenImage = true }
+                .clickable(enabled = remoteImage != null) { showFullScreenImage = true }
         ) {
-            Image(
-                painter = rememberAsyncImagePainter(danceClass.imageUrl),
-                contentDescription = null,
+            PublicationImage(
+                imageUrl = remoteImage,
+                contentDescription = danceClass.title,
                 modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop
+                accent = subtleDisciplineColor,
             )
             Box(
                 modifier = Modifier
@@ -433,22 +431,16 @@ fun ClassDetailContent(
                     if (!danceClass.instructorName.isNullOrBlank()) {
                         DetailInfoRow(
                             icon = Icons.Filled.School,
-                            label = "Instructor / Guía",
+                            label = "Instructor",
                             value = danceClass.instructorName
                         )
                     }
 
-                    val fullLocation = listOfNotNull(
-                        danceClass.location?.takeIf { it.isNotBlank() },
-                        danceClass.address?.takeIf { it.isNotBlank() }
-                    ).joinToString(" · ")
-
-                    if (fullLocation.isNotBlank()) {
-                        DetailInfoRow(
-                            icon = Icons.Filled.Place,
-                            label = "Ubicación",
-                            value = fullLocation
-                        )
+                    danceClass.priceLabel()?.let { price ->
+                        DetailInfoRow(icon = Icons.Filled.Payments, label = "Precio", value = price)
+                    }
+                    danceClass.locationLabel()?.let { location ->
+                        DetailInfoRow(icon = Icons.Filled.Place, label = "Ubicación", value = location)
                     }
                 }
             }
@@ -457,7 +449,7 @@ fun ClassDetailContent(
 
             // --- 5. DESCRIPCIÓN ---
             Text(
-                text = "Sobre la clase",
+                text = if (danceClass.isEvent) "Sobre el evento" else "Sobre la clase",
                 fontWeight = FontWeight.Bold,
                 fontSize = 17.sp,
                 color = Color.Black
@@ -465,7 +457,7 @@ fun ClassDetailContent(
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = danceClass.description?.takeIf { it.isNotBlank() }
-                    ?: "Esta clase no tiene descripción.",
+                    ?: "No hay descripción disponible.",
                 lineHeight = 22.sp,
                 fontSize = 14.sp,
                 color = Color.DarkGray
@@ -486,18 +478,25 @@ fun ClassDetailContent(
             }
 
             // --- 7. SPOTIFY ---
-            if (!danceClass.spotifyPlaylistUrl.isNullOrBlank()) {
+            if (playlist != null) {
                 Spacer(modifier = Modifier.height(22.dp))
                 Divider(color = DividerColor)
                 Spacer(modifier = Modifier.height(16.dp))
 
-                Text(text = "Música de la clase", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                Text(text = "Playlist de Spotify", fontWeight = FontWeight.Bold, fontSize = 17.sp)
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Button(
                     onClick = {
-                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(danceClass.spotifyPlaylistUrl))
-                        context.startActivity(intent)
+                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(playlist).normalizeScheme())
+                            .addCategory(Intent.CATEGORY_BROWSABLE)
+                        try {
+                            context.startActivity(intent)
+                        } catch (_: ActivityNotFoundException) {
+                            Toast.makeText(context, "No hay una aplicación para abrir la playlist.", Toast.LENGTH_SHORT).show()
+                        } catch (_: SecurityException) {
+                            Toast.makeText(context, "No se pudo abrir la playlist.", Toast.LENGTH_SHORT).show()
+                        }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1DB954)),
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
@@ -517,9 +516,9 @@ fun ClassDetailContent(
         }
     }
 
-    if (showFullScreenImage) {
+    if (showFullScreenImage && remoteImage != null) {
         FullScreenImageDialog(
-            imageUrl = danceClass.imageUrl ?: "",
+            imageUrl = remoteImage,
             onDismiss = { showFullScreenImage = false }
         )
     }
@@ -542,13 +541,11 @@ private fun FullScreenImageDialog(
                 .clickable { onDismiss() },
             contentAlignment = Alignment.Center
         ) {
-            Image(
-                painter = rememberAsyncImagePainter(imageUrl),
-                contentDescription = "Imagen de la clase a pantalla completa",
+            PublicationImage(
+                imageUrl = imageUrl,
+                contentDescription = "Imagen de la publicación a pantalla completa",
                 contentScale = ContentScale.Fit,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(8.dp))
+                modifier = Modifier.fillMaxSize(),
             )
 
             IconButton(

@@ -17,6 +17,7 @@ internal fun DanceClass.toClassPostBody(): RequestBody {
     val payload = gson.toJsonTree(this).asJsonObject.apply {
         remove("free")
         if (price == null) add("price", JsonNull.INSTANCE)
+        if (instructorName == null) add("instructorName", JsonNull.INSTANCE)
     }
     return payload.toString().toRequestBody(jsonType)
 }
