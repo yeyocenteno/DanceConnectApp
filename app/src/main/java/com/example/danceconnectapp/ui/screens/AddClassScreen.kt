@@ -2,7 +2,6 @@ package com.example.danceconnectapp.ui.screens
 
 import android.content.Context
 import android.net.Uri
-import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -42,6 +41,8 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -61,10 +62,11 @@ import com.example.danceconnectapp.ui.theme.SpotifyGreen
 import com.example.danceconnectapp.ui.theme.WhiteCard
 import com.yalantis.ucrop.UCrop
 import java.io.File
-import java.text.SimpleDateFormat
-import java.util.Date
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
 import java.util.Locale
-import java.util.concurrent.TimeUnit
 
 enum class AspectRatioOption(val label: String, val x: Float, val y: Float) {
     SQUARE("1:1", 1f, 1f),
@@ -76,25 +78,19 @@ enum class AspectRatioOption(val label: String, val x: Float, val y: Float) {
 private fun formatTimeMinutes(hour: Int, minute: Int): String =
     String.format(Locale.US, "%02d:%02d", hour, minute)
 
-private fun timeToMinutes(hhMm: String?): Int? {
-    if (hhMm.isNullOrBlank()) return null
-    val parts = hhMm.split(":")
-    if (parts.size != 2) return null
-    val h = parts[0].toIntOrNull() ?: return null
-    val m = parts[1].toIntOrNull() ?: return null
-    return h * 60 + m
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddClassScreen(
     onDismiss: () -> Unit,
-    onClassCreated: (DanceClass) -> Unit
+    onClassCreated: (DanceClass) -> Unit,
+    isPublishing: Boolean,
+    publishError: String?,
 ) {
     // 1. Estados de control del flujo
     var currentStep by remember { mutableStateOf(ClassCreationStep.SELECT_IMAGE) }
 
     BackHandler {
+        if (isPublishing) return@BackHandler
         if (currentStep == ClassCreationStep.FILL_DETAILS) {
             currentStep = ClassCreationStep.SELECT_IMAGE
         } else {
@@ -115,7 +111,9 @@ fun AddClassScreen(
     var instructor by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
     var spotifyUrl by remember { mutableStateOf("") }
-    var selectedDate by remember { mutableStateOf<Date?>(null) }
+    var selectedDate by remember { mutableStateOf<LocalDate?>(null) }
+    var publicationType by remember { mutableStateOf(PublicationType.CLASS) }
+    var isFree by remember { mutableStateOf(false) }
 
     // Horario opcional (en configuración avanzada): solo inicio o inicio y fin
     var startTime by remember { mutableStateOf<String?>(null) }
@@ -124,13 +122,8 @@ fun AddClassScreen(
     var locationName by remember { mutableStateOf("") }
     var address by remember { mutableStateOf("") }
     var capacity by remember { mutableStateOf("30") }
-    var price by remember { mutableStateOf("100.00") }
+    var price by remember { mutableStateOf("") }
     var currency by remember { mutableStateOf("MXN") }
-
-    // 🔥 MOCK DATA temporal para el publicador (debe venir del usuario logueado)
-    val mockPublisherId = "user_12345"
-    val mockPublisherUsername = "@tu_usuario_actual"
-    val mockPublisherImageUrl = "https://picsum.photos/50/50?random=1"
 
     val allDisciplineOptions = remember { ArtDisciplines.all.map { it.name } }
     val currentDisciplineObj = remember(selectedDiscipline) {
@@ -145,20 +138,8 @@ fun AddClassScreen(
         "Avanzado",
         "MasterClass",
         "Nivel Abierto",
-        "Showcase / Evento",
         "No aplica"
     )
-
-    // Validación de horario: solo aplica si se indica hora de fin
-    val isTimeRangeValid = remember(startTime, endTime) {
-        val startMin = timeToMinutes(startTime)
-        val endMin = timeToMinutes(endTime)
-        if (endMin != null && startMin != null) {
-            endMin >= startMin
-        } else {
-            true
-        }
-    }
 
     // DatePicker
     val dateDialogState = rememberDatePickerState(initialSelectedDateMillis = System.currentTimeMillis())
@@ -171,7 +152,7 @@ fun AddClassScreen(
                 TextButton(onClick = {
                     showDatePicker = false
                     dateDialogState.selectedDateMillis?.let { millis ->
-                        selectedDate = Date(millis + TimeUnit.HOURS.toMillis(12))
+                        selectedDate = Instant.ofEpochMilli(millis).atOffset(ZoneOffset.UTC).toLocalDate()
                     }
                 }) { Text("Aceptar") }
             },
@@ -229,65 +210,27 @@ fun AddClassScreen(
         )
     }
 
-    val handleSave = fun() {
-        Log.d("AddClass", "Click en Publicar Clase detectado.")
-        if (
-            title.isBlank() ||
-            selectedDiscipline.isBlank() ||
-            difficulty.isBlank() ||
-            selectedDate == null ||
-            !isTimeRangeValid
-        ) {
-            Log.e("AddClass", "VALIDACIÓN FALLIDA. Revisa campos obligatorios o rango horario.")
-            return
-        }
-        Log.d("AddClass", "Validación OK. Enviando clase...")
-
-        val backendDateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-        val dateString = backendDateFormat.format(selectedDate!!)
-        val publishDateString = backendDateFormat.format(Date())
-
-        val resolvedStyle = selectedSubdiscipline ?: selectedDiscipline
-
-        val newClass = DanceClass(
-            id = "",
-            title = title,
-            style = resolvedStyle,
-            difficulty = difficulty,
-            date = dateString,
-            imageUrl = selectedImageUri?.toString() ?: imagePlaceholder,
-
-            // 🔥 CAMPOS DEL PUBLICADOR (Usando Mocks temporales)
-            publisherId = mockPublisherId,
-            publisherUsername = mockPublisherUsername,
-            publisherImageUrl = mockPublisherImageUrl,
-
-            // --- CAMPOS DE DETALLE EXISTENTES ---
-            instructorName = instructor.ifBlank { "Instructor Desconocido" },
-            description = description.ifBlank { "Descripción pendiente." },
-            spotifyPlaylistUrl = spotifyUrl.ifBlank { null },
-            publishDate = publishDateString,
-
-            // 💡 CAMPOS ADICIONALES IMPORTANTES
-            time = startTime ?: "",
-            location = locationName,
-            address = address,
-            capacity = capacity.toIntOrNull() ?: 30,
-            price = price.toDoubleOrNull() ?: 0.0,
-            currency = currency,
-
-            // 🎨 DISCIPLINA, SUBDISCIPLINA Y HORARIO OPCIONAL
-            discipline = selectedDiscipline,
-            subdiscipline = selectedSubdiscipline,
-            startTime = startTime,
-            endTime = endTime,
-
-            currentAttendees = 0,
-            isAvailable = true,
-            totalFavorites = 0
-        )
-        onClassCreated(newClass)
-    }
+    val form = ClassPublicationForm(
+        title = title,
+        discipline = selectedDiscipline,
+        difficulty = difficulty,
+        date = selectedDate,
+        imageUrl = selectedImageUri?.toString() ?: imagePlaceholder,
+        type = publicationType,
+        isFree = isFree,
+        subdiscipline = selectedSubdiscipline,
+        instructor = instructor,
+        description = description,
+        spotifyUrl = spotifyUrl,
+        startTime = startTime,
+        endTime = endTime,
+        location = locationName,
+        address = address,
+        capacity = capacity,
+        price = price,
+        currency = currency,
+    )
+    val publication = form.toDanceClass()
 
     Scaffold(
         topBar = {
@@ -296,9 +239,12 @@ fun AddClassScreen(
                     Text(text = if (currentStep == ClassCreationStep.SELECT_IMAGE) "1. Seleccionar Foto" else "2. Detalles")
                 },
                 navigationIcon = {
-                    IconButton(onClick = {
-                        if (currentStep == ClassCreationStep.FILL_DETAILS) currentStep = ClassCreationStep.SELECT_IMAGE else onDismiss()
-                    }) {
+                    IconButton(
+                        enabled = !isPublishing,
+                        onClick = {
+                            if (currentStep == ClassCreationStep.FILL_DETAILS) currentStep = ClassCreationStep.SELECT_IMAGE else onDismiss()
+                        }
+                    ) {
                         Icon(Icons.Default.ArrowBack, contentDescription = "Atrás")
                     }
                 },
@@ -347,11 +293,25 @@ fun AddClassScreen(
                         onSpotifyUrlChange = { spotifyUrl = it },
                         selectedDate = selectedDate,
                         onDateClick = { showDatePicker = true },
-                        onSave = handleSave,
+                        publicationType = publicationType,
+                        onPublicationTypeChange = {
+                            publicationType = it
+                            if (it == PublicationType.CLASS) isFree = false
+                        },
+                        isFree = isFree,
+                        onIsFreeChange = {
+                            isFree = it
+                            if (it) price = ""
+                        },
+                        isPriceValid = form.isPriceValid,
+                        canPublish = publication != null && !isPublishing,
+                        isPublishing = isPublishing,
+                        publishError = publishError,
+                        onSave = { publication?.let(onClassCreated) },
                         onBack = { currentStep = ClassCreationStep.SELECT_IMAGE },
                         startTime = startTime,
                         endTime = endTime,
-                        isTimeRangeValid = isTimeRangeValid,
+                        isTimeRangeValid = form.isTimeRangeValid,
                         onStartTimeClick = { showStartTimePicker = true },
                         onEndTimeClick = { showEndTimePicker = true },
                         onClearTimeClick = {
@@ -647,7 +607,7 @@ fun SelectImageScreenPreview() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DetailsFormStep(
+private fun DetailsFormStep(
     imageUri: Uri?,
     title: String,
     onTitleChange: (String) -> Unit,
@@ -666,8 +626,16 @@ fun DetailsFormStep(
     onDescriptionChange: (String) -> Unit,
     spotifyUrl: String,
     onSpotifyUrlChange: (String) -> Unit,
-    selectedDate: Date?,
+    selectedDate: LocalDate?,
     onDateClick: () -> Unit,
+    publicationType: PublicationType,
+    onPublicationTypeChange: (PublicationType) -> Unit,
+    isFree: Boolean,
+    onIsFreeChange: (Boolean) -> Unit,
+    isPriceValid: Boolean,
+    canPublish: Boolean,
+    isPublishing: Boolean,
+    publishError: String?,
     onSave: () -> Unit,
     onBack: () -> Unit,
     startTime: String?,
@@ -689,8 +657,10 @@ fun DetailsFormStep(
 ) {
     var expandedDiscipline by remember { mutableStateOf(false) }
     var expandedDifficulty by remember { mutableStateOf(false) }
-    val dateFormatter = remember { SimpleDateFormat("EEEE, dd MMM yyyy", Locale("es", "ES")) }
-    val dateText = remember(selectedDate) { selectedDate?.let { dateFormatter.format(it) } ?: "Seleccionar Fecha del Evento" }
+    val isEvent = publicationType == PublicationType.EVENT
+    val dateFormatter = remember { DateTimeFormatter.ofPattern("EEEE, dd MMM yyyy", Locale.forLanguageTag("es-MX")) }
+    val dateText = selectedDate?.format(dateFormatter)
+        ?: if (isEvent) "Seleccionar fecha del evento" else "Seleccionar fecha de la clase"
     val uriHandler = LocalUriHandler.current
     var showAdvancedOptions by remember { mutableStateOf(false) }
     var showSpotifyInfoDialog by remember { mutableStateOf(false) }
@@ -723,6 +693,33 @@ fun DetailsFormStep(
                 .background(Color.White)
                 .verticalScroll(rememberScrollState())
         ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = !isEvent,
+                    onClick = { onPublicationTypeChange(PublicationType.CLASS) },
+                    label = { Text("Clase") },
+                )
+                FilterChip(
+                    selected = isEvent,
+                    onClick = { onPublicationTypeChange(PublicationType.EVENT) },
+                    label = { Text("Evento / Show") },
+                )
+            }
+            if (isEvent) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text("Evento gratuito")
+                    Switch(
+                        checked = isFree,
+                        onCheckedChange = onIsFreeChange,
+                        modifier = Modifier.semantics { contentDescription = "Evento gratuito" },
+                    )
+                }
+            }
+            Spacer(Modifier.height(8.dp))
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -746,7 +743,7 @@ fun DetailsFormStep(
                 TextField(
                     value = title,
                     onValueChange = { if (it.length <= 30) onTitleChange(it) },
-                    label = { Text("Título de la Clase (Máx 30)") },
+                    label = { Text(if (isEvent) "Título del evento (máx. 30)" else "Título de la clase (máx. 30)") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
                     colors = minimalistColors,
@@ -901,6 +898,48 @@ fun DetailsFormStep(
                 Spacer(modifier = Modifier.height(8.dp))
                 Divider(color = DividerColor, modifier = Modifier.padding(bottom = 8.dp))
 
+                if (!isEvent || !isFree) {
+                    // --- SECCIÓN DE PRECIO ---
+                    Text(
+                        "Configuración de Precio",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = SecondaryTextColor,
+                        modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        TextField(
+                            value = price,
+                            onValueChange = onPriceChange,
+                            isError = !isPriceValid,
+                            supportingText = if (isPriceValid) null else {
+                                { Text("Usa un precio no negativo con hasta 2 decimales.") }
+                            },
+                            label = { Text("Precio (Opcional)") },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f),
+                            colors = minimalistColors,
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Decimal,
+                                imeAction = ImeAction.Next
+                            )
+                        )
+
+                        TextField(
+                            value = currency,
+                            onValueChange = onCurrencyChange,
+                            label = { Text("Moneda (ej. MXN)") },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f),
+                            colors = minimalistColors,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done)
+                        )
+                    }
+                }
+
                 // --- OPCIONES AVANZADAS ---
                 Column(
                     modifier = Modifier
@@ -1053,42 +1092,6 @@ fun DetailsFormStep(
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next)
                     )
 
-                    // --- SECCIÓN DE PRECIO ---
-                    Text(
-                        "Configuración de Precio",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = SecondaryTextColor,
-                        modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
-                    )
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        TextField(
-                            value = price,
-                            onValueChange = { onPriceChange(it.filter { char -> char.isDigit() || char == '.' }) },
-                            label = { Text("Precio (Opcional)") },
-                            singleLine = true,
-                            modifier = Modifier.weight(1f),
-                            colors = minimalistColors,
-                            keyboardOptions = KeyboardOptions(
-                                keyboardType = KeyboardType.Decimal,
-                                imeAction = ImeAction.Next
-                            )
-                        )
-
-                        TextField(
-                            value = currency,
-                            onValueChange = onCurrencyChange,
-                            label = { Text("Moneda (ej. MXN)") },
-                            singleLine = true,
-                            modifier = Modifier.weight(1f),
-                            colors = minimalistColors,
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done)
-                        )
-                    }
-
                     // --- SPOTIFY ---
                     Row(
                         modifier = Modifier
@@ -1152,6 +1155,14 @@ fun DetailsFormStep(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
+                if (publishError != null) {
+                    Text(
+                        text = publishError,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(bottom = 8.dp),
+                    )
+                }
+
                 // --- BOTONES DE ACCIÓN ---
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(bottom = 32.dp),
@@ -1159,23 +1170,29 @@ fun DetailsFormStep(
                 ) {
                     OutlinedButton(
                         onClick = onBack,
+                        enabled = !isPublishing,
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = ElegantBrown),
                         border = BorderStroke(1.dp, ElegantBrown)
                     ) { Text("Anterior") }
 
                     Button(
                         onClick = onSave,
-                        enabled = title.isNotBlank() &&
-                                discipline.isNotBlank() &&
-                                difficulty.isNotBlank() &&
-                                selectedDate != null &&
-                                isTimeRangeValid,
+                        enabled = canPublish,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = ElegantBrown,
                             disabledContainerColor = SecondaryTextColor
                         ),
                         elevation = ButtonDefaults.buttonElevation(6.dp)
-                    ) { Text("Publicar Clase", color = Color.White) }
+                    ) {
+                        Text(
+                            text = when {
+                                isPublishing -> "Publicando…"
+                                isEvent -> "Publicar evento"
+                                else -> "Publicar clase"
+                            },
+                            color = Color.White,
+                        )
+                    }
                 }
             }
 

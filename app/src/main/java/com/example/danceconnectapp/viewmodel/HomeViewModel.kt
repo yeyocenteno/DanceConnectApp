@@ -1,16 +1,18 @@
 package com.example.danceconnectapp.viewmodel
 
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.danceconnectapp.data.model.DanceClass
 import com.example.danceconnectapp.data.repository.ClassRepository
 import com.example.danceconnectapp.data.repository.FavoritesRepository
 import com.example.danceconnectapp.data.repository.ProfileRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 import android.util.Log
 import com.example.danceconnectapp.ui.screens.UserProfile
 
@@ -153,48 +155,46 @@ class HomeViewModel(
         }
     }
 
-    // Publicar nueva clase
-    fun createClass(newClass: DanceClass, onSuccess: () -> Unit) {
+    var isPublishing by mutableStateOf(false)
+        private set
+
+    fun createClass(
+        newClass: DanceClass,
+        onError: (String) -> Unit,
+        onSuccess: (DanceClass) -> Unit,
+    ) {
+        if (isPublishing) return
+        isPublishing = true
         viewModelScope.launch {
-            isLoading.value = true
-            error.value = null // Limpiar errores anteriores
-
-            // --- 1. OBTENER TODOS LOS DATOS DEL PUBLICADOR ---
-            val publisherData = profileRepository.getCurrentPublisherData()
-
-            val publisherId = publisherData["publisherId"]
-            val publisherUsername = publisherData["publisherUsername"]
-            val publisherImageUrl = publisherData["publisherImageUrl"]
-
-            // 💡 Ahora el chequeo es más seguro:
-            if (publisherId.isNullOrEmpty() || publisherUsername.isNullOrEmpty()) {
-                error.value = "Error: Faltan datos de autenticación para publicar."
-                isLoading.value = false
-                return@launch
+            val result = try {
+                val publisherData = profileRepository.getCurrentPublisherData()
+                val publisherId = publisherData["publisherId"]
+                val publisherUsername = publisherData["publisherUsername"]
+                if (publisherId.isNullOrEmpty() || publisherUsername.isNullOrEmpty()) {
+                    onError("Faltan datos de autenticación para publicar.")
+                    return@launch
+                }
+                repository.saveClass(newClass.copy(
+                    publisherId = publisherId,
+                    publisherUsername = publisherUsername,
+                    publisherImageUrl = publisherData["publisherImageUrl"],
+                ))
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                Result.failure(IllegalStateException("No se pudo completar la publicación. Intenta de nuevo."))
+            } finally {
+                isPublishing = false
             }
 
-            // --- 2. ASIGNAR FECHA Y PUBLICADOR ---
-            val today = LocalDate.now()
-            val formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd")
-            val currentPublishDate = today.format(formatter)
-
-            // 🔥 CORRECCIÓN CLAVE: Crear copia adjuntando TODOS los datos del publicador
-            val classToSave = newClass.copy(
-                publishDate = currentPublishDate,
-                publisherId = publisherId!!, // ✅ Ahora está garantizado que no es nulo o vacío
-                publisherUsername = publisherUsername!!, // ✅ Ahora está garantizado que no es nulo o vacío
-                publisherImageUrl = publisherImageUrl // Ya es String? en el modelo, no necesita '!!'
-            )
-
-            repository.saveClass(classToSave) // Tu repo debe llamar al POST
-                .onSuccess {
-                    loadClasses()
-                    onSuccess()
-                }
-                .onFailure { e ->
-                    error.value = "Error al publicar: ${e.message}"
-                }
-            isLoading.value = false
+            result.onSuccess { published ->
+                classes.removeAll { it.id == published.id }
+                classes.add(0, published)
+                loadClasses()
+                onSuccess(published)
+            }.onFailure { failure ->
+                onError(failure.message ?: "No se pudo completar la publicación.")
+            }
         }
     }
 

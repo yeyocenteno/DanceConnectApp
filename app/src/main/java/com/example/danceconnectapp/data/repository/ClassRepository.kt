@@ -1,10 +1,12 @@
 package com.example.danceconnectapp.data.repository
 
-import android.util.Log
 import com.example.danceconnectapp.data.local.UserPrefs
 import com.example.danceconnectapp.data.model.DanceClass
 import com.example.danceconnectapp.data.remote.ApiService
 import com.example.danceconnectapp.data.remote.RetrofitClient
+import com.example.danceconnectapp.data.remote.toClassPostBody
+import com.example.danceconnectapp.data.remote.toPublicationResult
+import kotlinx.coroutines.CancellationException
 
 class ClassRepository(
     private val prefs: UserPrefs // Aunque no se use directamente aquí, se mantiene por el patrón
@@ -35,20 +37,13 @@ class ClassRepository(
         }
     }
 
-    suspend fun saveClass(newClass: DanceClass): Result<Unit> {
+    suspend fun saveClass(newClass: DanceClass): Result<DanceClass> {
         return try {
-            val response = api.saveClass(newClass)
-            Log.d("ClassRepo", "Respuesta POST classes: code=${response.code()}, successful=${response.isSuccessful}")
-            if (response.isSuccessful) {
-                Result.success(Unit)
-            } else {
-                val errBody = response.errorBody()?.string()
-                Log.e("ClassRepo", "Error POST /classes: HTTP ${response.code()}")
-                Result.failure(Exception("HTTP ${response.code()}: ${errBody ?: "Error al guardar"}"))
-            }
-        } catch (e: Exception) {
-            Log.e("ClassRepo", "Error al guardar la publicación.")
-            Result.failure(e)
+            api.saveClass(newClass.toClassPostBody()).toPublicationResult()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            Result.failure(IllegalStateException("No se pudo completar la publicación. Intenta de nuevo."))
         }
     }
 

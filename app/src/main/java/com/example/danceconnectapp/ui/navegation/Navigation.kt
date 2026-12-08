@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
@@ -372,16 +373,19 @@ fun AppNavigation() {
             enterTransition = { slideInHorizontally(initialOffsetX = { it }, animationSpec = tween(400)) },
             popExitTransition = { slideOutHorizontally(targetOffsetX = { it }, animationSpec = tween(400)) }
         ) {
+            val publishError = remember { mutableStateOf<String?>(null) }
             AddClassScreen(
+                isPublishing = homeViewModel.isPublishing,
+                publishError = publishError.value,
                 onClassCreated = { newClass ->
-                    homeViewModel.createClass(newClass) {
-                        Toast.makeText(context, "Clase publicada con éxito!", Toast.LENGTH_SHORT).show()
+                    publishError.value = null
+                    homeViewModel.createClass(newClass, onError = { publishError.value = it }) { published ->
+                        val message = if (published.postType == "event") "Evento publicado." else "Clase publicada."
+                        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
                         navController.popBackStack()
                     }
                 },
-                onDismiss = {
-                    navController.popBackStack()
-                }
+                onDismiss = { navController.popBackStack() },
             )
         }
 
