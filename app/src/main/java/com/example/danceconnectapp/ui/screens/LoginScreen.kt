@@ -6,6 +6,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -97,7 +99,8 @@ fun GuestLoginButton(onClick: () -> Unit) {
 @Composable
 fun LoginScreen(
     onGoogleSignIn: () -> Unit = {},
-    onGuestSignIn: () -> Unit = {}
+    onGuestSignIn: () -> Unit = {},
+    onRegister: () -> Unit = {}
 ) {
     val welcomePhrases = remember {
         listOf(
@@ -118,14 +121,17 @@ fun LoginScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
+            .safeDrawingPadding()
             .padding(horizontal = 24.dp),
         contentAlignment = Alignment.Center
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally
+            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Frase de Bienvenida
+            KonectArtLogo(width = 224.dp)
+
             Text(
                 text = currentPhrase,
                 // 💡 Tipografía más pequeña
@@ -133,46 +139,14 @@ fun LoginScreen(
                 fontWeight = FontWeight.Light,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .offset(y = (-40).dp)
-                    .wrapContentHeight()
-                    .align(Alignment.CenterHorizontally)
-                    .graphicsLayer() { this.alpha = alpha.value }
+                modifier = Modifier.fillMaxWidth().graphicsLayer { this.alpha = alpha.value }
             )
 
-            Spacer(modifier = Modifier.height(32.dp))
-
-            DanceConnectLogo(size = 200.dp)
-
-            Spacer(modifier = Modifier.height(64.dp))
-
-            // Botones
             GoogleLoginButton(onClick = onGoogleSignIn)
-
-            Spacer(modifier = Modifier.height(16.dp))
-
             GuestLoginButton(onClick = onGuestSignIn)
-        }
-
-        // 💡 NUEVO: Texto de registro en la parte inferior
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 32.dp)
-        ) {
-            // El texto completo puede ser clickable si lo deseas, simularemos un enlace
-            Text(
-                text = "¿No tienes cuenta? Regístrate",
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold, // Negritas
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { /* Acción para ir a la pantalla de registro */ }
-            )
+            TextButton(onClick = onRegister) {
+                Text("¿No tienes cuenta? Regístrate", textAlign = TextAlign.Center)
+            }
         }
     }
 }

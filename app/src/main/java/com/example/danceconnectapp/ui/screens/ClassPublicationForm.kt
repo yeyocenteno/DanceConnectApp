@@ -9,7 +9,9 @@ import java.time.format.DateTimeParseException
 import java.util.Locale
 
 internal enum class PublicationType(val value: String) {
-    CLASS("class"), EVENT("event")
+    CLASS("class"), EVENT("event");
+
+    val instructorLabel: String get() = if (this == EVENT) "Encargado" else "Instructor"
 }
 
 internal const val DEFAULT_CLASS_DIFFICULTY = "Nivel Abierto"

@@ -121,6 +121,7 @@ class HomeViewModel(
     // Cargar todas las clases del backend
     fun loadClasses() {
         viewModelScope.launch {
+            error.value = null
             isLoading.value = true
             repository.getAllClasses()
                 .onSuccess { list ->
