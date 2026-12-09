@@ -34,6 +34,12 @@ class ClassPublicationTest {
     )
 
     @Test
+    fun formUsesInstructorForClassesAndEncargadoForEvents() {
+        assertEquals("Instructor", PublicationType.CLASS.instructorLabel)
+        assertEquals("Encargado", PublicationType.EVENT.instructorLabel)
+    }
+
+    @Test
     fun blankPriceIsAnExplicitJsonNull() {
         val publication = requireNotNull(form.toDanceClass())
 

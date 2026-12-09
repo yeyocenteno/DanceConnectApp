@@ -814,7 +814,7 @@ private fun DetailsFormStep(
                 TextField(
                     value = instructor,
                     onValueChange = onInstructorChange,
-                    label = { Text("Instructor") },
+                    label = { Text(publicationType.instructorLabel) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
                     colors = minimalistColors

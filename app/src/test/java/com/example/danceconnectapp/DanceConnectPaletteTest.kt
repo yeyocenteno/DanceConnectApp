@@ -28,9 +28,10 @@ class DanceConnectPaletteTest {
     }
 
     @Test
-    fun blackWordmarkHasContrastOnLightSurfaceAndDarkThemePlate() {
-        assertContrast("claro", "logotipo", Color.Black, LightColorScheme.surface)
-        assertContrast("oscuro", "logotipo", Color.Black, DarkColorScheme.inverseSurface)
+    fun konectArtWordmarkHasContrastWithoutAPlate() {
+        assertContrast("claro", "logotipo", Color(0xFF4339AA), LightColorScheme.surface)
+        assertContrast("oscuro", "logotipo", DarkColorScheme.primary, DarkColorScheme.surface)
+        assertContrast("oscuro", "logotipo", DarkColorScheme.primary, DarkColorScheme.background)
     }
 
     @Test

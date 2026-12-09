@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -29,6 +30,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.danceconnectapp.data.local.UserPrefs
+import com.example.danceconnectapp.data.model.DanceClass
 import com.example.danceconnectapp.data.model.GoogleLoginRequest
 import com.example.danceconnectapp.data.remote.ApiService
 import com.example.danceconnectapp.data.remote.RetrofitClient
@@ -37,7 +39,11 @@ import com.example.danceconnectapp.data.repository.ClassRepository
 import com.example.danceconnectapp.data.repository.FavoritesRepository
 import com.example.danceconnectapp.data.repository.PlaylistRepository
 import com.example.danceconnectapp.data.repository.ProfileRepository
+import com.example.danceconnectapp.data.repository.UserSearchRepositoryImpl
 import com.example.danceconnectapp.ui.screens.AddClassScreen
+import com.example.danceconnectapp.ui.screens.DiscoverySearchScreen
+import com.example.danceconnectapp.ui.screens.EmailRegistrationScreen
+import com.example.danceconnectapp.ui.screens.PublicationDetailSheet
 import com.example.danceconnectapp.ui.screens.FavoritesScreen
 import com.example.danceconnectapp.ui.screens.HomeScreen
 import com.example.danceconnectapp.ui.screens.InitialSetupScreen
@@ -226,8 +232,13 @@ fun AppNavigation() {
                         prefs.setGuestMode(true)
                         navController.navigate("home") { popUpTo("login") { inclusive = true } }
                     }
-                }
+                },
+                onRegister = { navController.navigate("email_registration") }
             )
+        }
+
+        composable("email_registration") {
+            EmailRegistrationScreen(onBack = { navController.popBackStack() })
         }
 
         // 3. Home Screen
@@ -259,6 +270,7 @@ fun AppNavigation() {
                 isLoading = isLoading,
                 homeViewModel = homeViewModel,
                 classRepository = classRepository,
+                profileRepository = profileRepository,
                 isGuest = isGuest,
                 onRequireLogin = {
                     navController.navigate("login") {
@@ -269,6 +281,7 @@ fun AppNavigation() {
                 onAddClassClick = { navController.navigate("add_class") },
                 onProfileClick = { navController.navigate("profile") },
                 onPlaylistClick = { navController.navigate("playlists") },
+                onSearchClick = { navController.navigate("discovery_search") },
                 favoriteClassIds = if (isGuest) emptySet() else favoriteClassIds,
                 onToggleFavorite = homeViewModel::toggleFavorite,
                 navController = navController,
@@ -291,6 +304,53 @@ fun AppNavigation() {
                     navController.navigate("user_search_route")
                 }
             )
+        }
+
+        composable("discovery_search") {
+            val loadedPublications = homeViewModel.classes.toList()
+            val loadedEvents = homeViewModel.eventFeed.publications
+            val publications = remember(loadedPublications, loadedEvents) {
+                (loadedPublications + loadedEvents).filter { !it.id.isNullOrBlank() }.distinctBy { it.id }
+            }
+            val isLoading by homeViewModel.isLoading
+            val loadError by homeViewModel.error
+            val accountRepository = remember(apiService) { UserSearchRepositoryImpl(apiService) }
+            var selectedPublication by remember { mutableStateOf<DanceClass?>(null) }
+
+            fun openProfile(userId: String) {
+                if (user?.id == userId) navController.navigate("profile")
+                else navController.navigate("public_profile/$userId")
+            }
+
+            DiscoverySearchScreen(
+                publications = publications,
+                publicationsLoading = isLoading,
+                publicationsError = loadError != null,
+                onRetryPublications = homeViewModel::loadClasses,
+                searchAccounts = accountRepository::searchUsersByUsername,
+                onBack = { navController.popBackStack() },
+                onPersonSelected = ::openProfile,
+                onPublicationSelected = { selectedPublication = it }
+            )
+            selectedPublication?.let { publication ->
+                PublicationDetailSheet(
+                    publication = publication,
+                    navController = navController,
+                    classRepository = classRepository,
+                    profileRepository = profileRepository,
+                    isFavorite = publication.id in favoriteClassIds,
+                    onClose = { selectedPublication = null },
+                    onToggleFavorite = homeViewModel::toggleFavorite,
+                    onPublisherClick = { userId ->
+                        selectedPublication = null
+                        openProfile(userId)
+                    },
+                    onDeleteClass = { classId ->
+                        selectedPublication = null
+                        homeViewModel.deleteClass(classId)
+                    }
+                )
+            }
         }
 
         // 4. Playlists
